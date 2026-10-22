@@ -42,9 +42,14 @@ git push -u origin main
      - `JWT_REFRESH_EXPIRATION` → 7d
      - `FRONTEND_URL` → `https://royal-crm-2026.onrender.com`
      - `DB_SSL` → true (opcional; en producción ya se activa solo)
-   - Nota: `PORT` lo inyecta Render automáticamente (el código lo usa con `process.env.PORT`)
-   - Al arrancar, TypeORM sincroniza el esquema (`synchronize: true`) y ejecuta el seed
-     (usuario admin, estados y clientes de prueba) automáticamente.
+    - Nota: `PORT` lo inyecta Render automáticamente (el código lo usa con `process.env.PORT`)
+    - Variables adicionales recomendadas:
+      - `DB_AUTO_MIGRATE` → `true` (aplica las migraciones al arrancar; el esquema **no** se sincroniza solo)
+      - `SEED_ON_BOOT` → `true` solo la primera vez (crea admin, estados y plantillas); luego apágala
+      - `ADMIN_EMAIL` / `ADMIN_PASSWORD` → credenciales del admin inicial (usa valores propios y cámbialas después)
+      - `SWAGGER_ENABLED` → `false` (en producción queda deshabilitado por defecto)
+    - El esquema se gestiona con migraciones: se aplican solas con `DB_AUTO_MIGRATE=true`,
+      o manualmente con `npm run db:migrate`.
 
 3. **Frontend Web:**
    - New → Web Service
@@ -59,25 +64,21 @@ git push -u origin main
 
 ## Paso 3: Ejecutar Seed
 
-Una vez desplegado el backend, ejecuta el seed para crear el usuario admin:
+Si definiste `SEED_ON_BOOT=true` (solo la primera vez), el seed se ejecuta al arrancar.
+Si no, ejecútalo manualmente desde la consola de Render en la raíz del repo:
 
 ```bash
-# En la consola de Render (Shell)
-cd apps/api
-node -e "
-const { execSync } = require('child_process');
-execSync('npx ts-node src/database/seeds/seed.ts');
-"
+npm run db:seed
 ```
 
-O crea el usuario admin manualmente desde la API.
+El admin se crea con `ADMIN_EMAIL` / `ADMIN_PASSWORD` de las variables de entorno.
+**Cambia la contraseña después del primer login.**
 
 ## Paso 4: Verificar
 
 1. Abre la URL del frontend
-2. Login con:
-   - Email: admin@royalcrm.com
-   - Password: admin123
+2. Login con las credenciales de `ADMIN_EMAIL` / `ADMIN_PASSWORD`
+   (por defecto en desarrollo: admin@royalcrm.com / admin123 — cámbialas después del primer login)
 
 ## Variables de Entorno Importantes
 
@@ -86,7 +87,11 @@ O crea el usuario admin manualmente desde la API.
 | `NEXT_PUBLIC_API_URL` | URL pública del backend (+ `/api`) | `https://royal-crm-2026-api.onrender.com/api` |
 | `DATABASE_URL` | URL de conexión a PostgreSQL (Render) | `postgresql://user:pass@host:5432/db` |
 | `FRONTEND_URL` | Origen permitido en CORS | `https://royal-crm-2026.onrender.com` |
-| `JWT_SECRET` | Secreto para tokens JWT | `tu-secreto-super-seguro` |
+| `JWT_SECRET` | Secreto para tokens JWT (aleatorio, 32+ caracteres) | (valor aleatorio) |
+| `DB_AUTO_MIGRATE` | Aplicar migraciones al arrancar | `true` |
+| `SEED_ON_BOOT` | Crear datos iniciales al arrancar | `true` (solo primera vez) |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Credenciales del admin sembrado | (valores propios) |
+| `SWAGGER_ENABLED` | Exponer Swagger en producción | `false` |
 | `DB_HOST` | Host de PostgreSQL (solo si no usas `DATABASE_URL`) | `dpg-xxx.oregon-postgres.render.com` |
 
 ## Notas Importantes
@@ -100,4 +105,4 @@ O crea el usuario admin manualmente desde la API.
 
 - Frontend: `https://royal-crm-2026.onrender.com`
 - Backend API: `https://royal-crm-2026-api.onrender.com/api`
-- Swagger Docs: `https://royal-crm-2026-api.onrender.com/api/docs`
+- Swagger Docs: `https://royal-crm-2026-api.onrender.com/api/docs` (solo si `SWAGGER_ENABLED=true`)

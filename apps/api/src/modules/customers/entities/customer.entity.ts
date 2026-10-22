@@ -12,12 +12,9 @@ import { User } from '../../users/entities/user.entity';
 import { CustomerStatus } from '../../statuses/entities/customer-status.entity';
 import { Interaction } from '../../interactions/entities/interaction.entity';
 import { Message } from '../../messages/entities/message.entity';
+import { CustomerSource } from '@royal-crm/shared';
 
-export enum CustomerSource {
-  CSV_IMPORT = 'csv_import',
-  MANUAL = 'manual',
-  WEB_FORM = 'web_form',
-}
+export { CustomerSource };
 
 @Entity('customers')
 export class Customer {

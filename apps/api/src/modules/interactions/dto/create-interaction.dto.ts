@@ -7,9 +7,10 @@ export class CreateInteractionDto {
   @IsUUID()
   customerId: string;
 
-  @ApiProperty()
+  @ApiProperty({ required: false, description: 'Se ignora; se toma del usuario autenticado' })
   @IsUUID()
-  userId: string;
+  @IsOptional()
+  userId?: string;
 
   @ApiProperty({ enum: InteractionType })
   @IsEnum(InteractionType)

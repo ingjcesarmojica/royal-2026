@@ -46,6 +46,14 @@ export default function ImportPage() {
       router.push('/login');
       return;
     }
+    const stored = localStorage.getItem('user');
+    if (stored) {
+      const user = JSON.parse(stored);
+      if (user.role !== 'admin') {
+        router.push('/dashboard');
+        return;
+      }
+    }
     loadJobs();
   }, []);
 

@@ -43,34 +43,46 @@ export class AuthService {
     return this.generateTokens(user);
   }
 
-  async validateGoogleUser(profile: any) {
-    const { email, displayName, id } = profile;
+  async validateOAuthUser(profile: any, provider: 'google' | 'microsoft') {
+    const email =
+      provider === 'google' ? profile?.email : profile?.email || profile?.emails?.[0]?.value;
+    const displayName = profile?.displayName || email;
+
+    if (!email) {
+      throw new UnauthorizedException('El proveedor OAuth no devolvió un email válido');
+    }
+
     let user = await this.usersService.findByEmail(email);
 
     if (!user) {
       user = await this.usersService.create({
         fullName: displayName,
         email,
-        authProvider: AuthProvider.GOOGLE,
-        authProviderId: id,
-      });
+        authProvider: provider,
+        authProviderId: profile.id,
+      } as any);
+    } else if (!(user as any).active) {
+      throw new UnauthorizedException('Usuario inactivo');
     }
 
     return this.generateTokens(user);
   }
 
-  async validateMicrosoftUser(profile: any) {
-    const { emails, displayName, id } = profile;
-    const email = emails?.[0]?.value;
-    let user = await this.usersService.findByEmail(email);
+  async refresh(refreshToken: string): Promise<any> {
+    let payload: any;
+    try {
+      payload = this.jwtService.verify(refreshToken);
+    } catch {
+      throw new UnauthorizedException('Refresh token inválido o expirado');
+    }
 
-    if (!user) {
-      user = await this.usersService.create({
-        fullName: displayName,
-        email,
-        authProvider: AuthProvider.MICROSOFT,
-        authProviderId: id,
-      });
+    if (payload.type !== 'refresh') {
+      throw new UnauthorizedException('Token no válido para refrescar sesión');
+    }
+
+    const user = await this.usersService.findOne(payload.sub);
+    if (!user || !(user as any).active) {
+      throw new UnauthorizedException('Usuario inexistente o inactivo');
     }
 
     return this.generateTokens(user);
@@ -80,7 +92,10 @@ export class AuthService {
     const payload = { sub: user.id, email: user.email, role: user.role };
 
     const accessToken = this.jwtService.sign(payload);
-    const refreshToken = this.jwtService.sign(payload, { expiresIn: '7d' });
+    const refreshToken = this.jwtService.sign(
+      { ...payload, type: 'refresh' },
+      { expiresIn: process.env.JWT_REFRESH_EXPIRATION || '7d' },
+    );
 
     return {
       user: {

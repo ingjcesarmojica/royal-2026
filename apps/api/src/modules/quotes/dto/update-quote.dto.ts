@@ -1,5 +1,3 @@
-import { PartialType, OmitType } from '@nestjs/swagger';
-import { CreateQuoteDto, QuoteItemDto } from './create-quote.dto';
 import { IsArray, IsOptional, ValidateNested, IsUUID, IsNumber, Min, IsString } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiPropertyOptional } from '@nestjs/swagger';

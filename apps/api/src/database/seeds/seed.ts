@@ -1,86 +1,61 @@
-import { DataSource } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
+import { DEFAULT_STATUSES } from '@royal-crm/shared';
+import dataSource from '../data-source';
 import { User, UserRole, AuthProvider } from '../../modules/users/entities/user.entity';
 import { Customer, CustomerSource } from '../../modules/customers/entities/customer.entity';
 import { CustomerStatus } from '../../modules/statuses/entities/customer-status.entity';
-import { Interaction } from '../../modules/interactions/entities/interaction.entity';
-import { Message } from '../../modules/messages/entities/message.entity';
-import { MessageTemplate } from '../../modules/messages/templates/entities/message-template.entity';
-import { ImportJob } from '../../modules/import/entities/import-job.entity';
 import { CompanySettings } from '../../modules/config/entities/company-settings.entity';
-import { AuditLog } from '../../modules/audit/entities/audit-log.entity';
 
 async function seed() {
-  const dataSource = new DataSource({
-    type: 'postgres',
-    host: process.env.DB_HOST || 'localhost',
-    port: parseInt(process.env.DB_PORT || '5432'),
-    username: process.env.DB_USERNAME || 'royal_crm_user',
-    password: process.env.DB_PASSWORD || 'royal_crm_dev_password',
-    database: process.env.DB_DATABASE || 'royal_crm',
-    entities: [User, Customer, CustomerStatus, Interaction, Message, MessageTemplate, ImportJob, CompanySettings, AuditLog],
-    synchronize: true,
-  });
-
   await dataSource.initialize();
   console.log('Database connected for seeding...');
+
+  const adminEmail = process.env.ADMIN_EMAIL || 'admin@royalcrm.com';
+  const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
 
   const userRepository = dataSource.getRepository(User);
   const statusRepository = dataSource.getRepository(CustomerStatus);
   const settingsRepository = dataSource.getRepository(CompanySettings);
 
-  // Create default admin user
-  const existingAdmin = await userRepository.findOne({ where: { email: 'admin@royalcrm.com' } });
+  const existingAdmin = await userRepository.findOne({ where: { email: adminEmail } });
   if (!existingAdmin) {
-    const hashedPassword = await bcrypt.hash('admin123', 10);
+    const hashedPassword = await bcrypt.hash(adminPassword, 10);
     await userRepository.save(
       userRepository.create({
         fullName: 'Administrador',
-        email: 'admin@royalcrm.com',
+        email: adminEmail,
         password: hashedPassword,
         role: UserRole.ADMIN,
         authProvider: AuthProvider.PASSWORD,
       }),
     );
-    console.log('✅ Admin user created: admin@royalcrm.com / admin123');
+    console.log(`✅ Admin user created: ${adminEmail}`);
   }
 
-  // Create default statuses
   const existingStatuses = await statusRepository.count();
   if (existingStatuses === 0) {
-    const defaultStatuses = [
-      { name: 'Por contactar', order: 1, color: '#6b7280' },
-      { name: 'Contactado', order: 2, color: '#3b82f6' },
-      { name: 'En seguimiento', order: 3, color: '#8b5cf6' },
-      { name: 'En negociación', order: 4, color: '#f59e0b' },
-      { name: 'Ganado', order: 5, color: '#10b981' },
-      { name: 'Perdido', order: 6, color: '#ef4444' },
-    ];
-
-    for (const status of defaultStatuses) {
+    for (const status of DEFAULT_STATUSES) {
       await statusRepository.save(statusRepository.create(status));
     }
     console.log('✅ Default statuses created');
   }
 
-  // Create default company settings
   const existingSettings = await settingsRepository.findOne({ where: { id: 1 } });
   if (!existingSettings) {
     await settingsRepository.save(
       settingsRepository.create({
         id: 1,
-        companyName: 'Royal CRM 2026',
+        companyName: process.env.APP_NAME || 'Royal CRM 2026',
         timezone: 'America/Bogota',
       }),
     );
     console.log('✅ Default company settings created');
   }
 
-  // Seed test customers
   const customerCount = await dataSource.getRepository(Customer).count();
   if (customerCount === 0) {
     const customerRepo = dataSource.getRepository(Customer);
-    const admin = await userRepository.findOne({ where: { email: 'admin@royalcrm.com' } });
+    const admin = await userRepository.findOne({ where: { email: adminEmail } });
     const statuses = await statusRepository.find({ order: { order: 'ASC' } });
     const statusMap: Record<string, number> = {};
     for (const s of statuses) statusMap[s.name] = s.id;

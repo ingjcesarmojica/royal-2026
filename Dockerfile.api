@@ -2,10 +2,12 @@ FROM node:20-alpine
 
 WORKDIR /app
 
+# Copy everything
 COPY . .
 
-RUN cd apps/api && npm install && npx nest build
+# Install dependencies and build API (shared + api)
+RUN npm install && npm run build --workspace=packages/shared && npm run build --workspace=apps/api
 
 EXPOSE 3001
 
-CMD ["sh", "-c", "cd apps/api && node dist/main"]
+CMD ["node", "apps/api/dist/main"]

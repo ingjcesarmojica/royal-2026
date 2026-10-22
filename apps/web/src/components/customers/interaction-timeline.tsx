@@ -90,7 +90,7 @@ export default function InteractionTimeline({ interactions, onDeleted }: Interac
         <Clock className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-40" />
         <p className="text-muted-foreground">Sin actividad registrada</p>
         <p className="text-sm text-muted-foreground mt-1">
-          Usa el botón "Registrar Actividad" para agregar la primera interacción
+          Usa el botón &quot;Registrar Actividad&quot; para agregar la primera interacción
         </p>
       </div>
     );

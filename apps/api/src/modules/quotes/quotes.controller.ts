@@ -4,18 +4,27 @@ import { QuotesService } from './quotes.service';
 import { CreateQuoteDto } from './dto/create-quote.dto';
 import { UpdateQuoteDto } from './dto/update-quote.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { AuditService } from '../audit/audit.service';
 
 @ApiTags('Quotes')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 @Controller('quotes')
 export class QuotesController {
-  constructor(private quotesService: QuotesService) {}
+  constructor(
+    private quotesService: QuotesService,
+    private auditService: AuditService,
+  ) {}
 
   @Post()
   @ApiOperation({ summary: 'Create a new quote' })
   async create(@Body() dto: CreateQuoteDto, @Request() req: any) {
-    return this.quotesService.create(dto, req.user.id);
+    const quote = await this.quotesService.create(dto, req.user.id);
+    await this.auditService.log(req.user.id, 'create', 'quote', quote.id, undefined, {
+      title: quote.title,
+      total: quote.total,
+    });
+    return quote;
   }
 
   @Get()
@@ -45,14 +54,20 @@ export class QuotesController {
 
   @Put(':id')
   @ApiOperation({ summary: 'Update quote' })
-  async update(@Param('id') id: string, @Body() dto: UpdateQuoteDto) {
-    return this.quotesService.update(id, dto);
+  async update(@Param('id') id: string, @Body() dto: UpdateQuoteDto, @Request() req: any) {
+    const quote = await this.quotesService.update(id, dto);
+    await this.auditService.log(req.user.id, 'update', 'quote', id, undefined, {
+      status: quote.status,
+      total: quote.total,
+    });
+    return quote;
   }
 
   @Delete(':id')
   @ApiOperation({ summary: 'Delete quote' })
-  async remove(@Param('id') id: string) {
+  async remove(@Param('id') id: string, @Request() req: any) {
     await this.quotesService.remove(id);
+    await this.auditService.log(req.user.id, 'delete', 'quote', id);
     return { message: 'Quote deleted' };
   }
 }

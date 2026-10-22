@@ -41,4 +41,10 @@ export class MessagesController {
   async getUnreadCount() {
     return this.messagesService.getUnreadCount();
   }
+
+  @Get('channels/status')
+  @ApiOperation({ summary: 'Get messaging channels configuration status' })
+  async getChannelsStatus() {
+    return this.messagesService.getChannelsStatus();
+  }
 }

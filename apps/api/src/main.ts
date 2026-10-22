@@ -1,6 +1,9 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import { config as loadEnv } from 'dotenv';
+import { existsSync } from 'fs';
+import { join } from 'path';
 import { AppModule } from './app.module';
 import { DataSource } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
@@ -8,57 +11,106 @@ import { User, UserRole, AuthProvider } from './modules/users/entities/user.enti
 import { Customer, CustomerSource } from './modules/customers/entities/customer.entity';
 import { CustomerStatus } from './modules/statuses/entities/customer-status.entity';
 import { CompanySettings } from './modules/config/entities/company-settings.entity';
+import { MessageTemplate, TemplateChannel } from './modules/messages/templates/entities/message-template.entity';
+import { DEFAULT_STATUSES } from '@royal-crm/shared';
+
+function loadRootEnv(): void {
+  let dir = process.cwd();
+  for (let i = 0; i < 5; i += 1) {
+    const candidate = join(dir, '.env');
+    if (existsSync(candidate)) {
+      loadEnv({ path: candidate });
+      return;
+    }
+    const parent = join(dir, '..');
+    if (parent === dir) break;
+    dir = parent;
+  }
+  loadEnv();
+}
 
 async function runSeed(dataSource: DataSource) {
   try {
+    const adminEmail = process.env.ADMIN_EMAIL || 'admin@royalcrm.com';
+    const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
+
     const userRepo = dataSource.getRepository(User);
     const statusRepo = dataSource.getRepository(CustomerStatus);
     const settingsRepo = dataSource.getRepository(CompanySettings);
+    const templateRepo = dataSource.getRepository(MessageTemplate);
 
-    const existingAdmin = await userRepo.findOne({ where: { email: 'admin@royalcrm.com' } });
+    const existingAdmin = await userRepo.findOne({ where: { email: adminEmail } });
     if (!existingAdmin) {
-      const hashedPassword = await bcrypt.hash('admin123', 10);
+      const hashedPassword = await bcrypt.hash(adminPassword, 10);
       await userRepo.save(userRepo.create({
         fullName: 'Administrador',
-        email: 'admin@royalcrm.com',
+        email: adminEmail,
         password: hashedPassword,
         role: UserRole.ADMIN,
         authProvider: AuthProvider.PASSWORD,
       }));
-      console.log('Admin user created: admin@royalcrm.com / admin123');
+      console.log(`Admin user created: ${adminEmail}`);
     }
 
     const statusCount = await statusRepo.count();
     if (statusCount === 0) {
-      const statuses = [
-        { name: 'Por contactar', order: 1, color: '#6b7280' },
-        { name: 'Contactado', order: 2, color: '#3b82f6' },
-        { name: 'En seguimiento', order: 3, color: '#8b5cf6' },
-        { name: 'En negociación', order: 4, color: '#f59e0b' },
-        { name: 'Ganado', order: 5, color: '#10b981' },
-        { name: 'Perdido', order: 6, color: '#ef4444' },
-      ];
-      for (const s of statuses) {
+      for (const s of DEFAULT_STATUSES) {
         await statusRepo.save(statusRepo.create(s));
       }
       console.log('Default statuses created');
+    }
+
+    const templateCount = await templateRepo.count();
+    if (templateCount === 0) {
+      const templates = [
+        {
+          channel: TemplateChannel.WHATSAPP,
+          name: 'Saludo inicial',
+          body: 'Hola {{nombre}}, ¿cómo estás? Te escribe el equipo de Royal Gaming. Nos gustaría conversar sobre las soluciones que tenemos para {{empresa}}. ¿Tienes un momento?',
+        },
+        {
+          channel: TemplateChannel.WHATSAPP,
+          name: 'Seguimiento de cotización',
+          body: 'Hola {{nombre}}, espero que estés muy bien. Quería dar seguimiento a la cotización que te envié para {{empresa}}. ¿Tienes alguna pregunta o necesitas que te reenvíe los detalles?',
+        },
+        {
+          channel: TemplateChannel.WHATSAPP,
+          name: 'Confirmación de compra',
+          body: '¡Gracias {{nombre}}! Confirmamos la compra de {{empresa}}. Nuestro equipo se pondrá en contacto contigo para coordinar la entrega e instalación. ¡Excelente decisión!',
+        },
+        {
+          channel: TemplateChannel.EMAIL,
+          name: 'Presentación corporativa',
+          subject: 'Royal Gaming — Soluciones para {{empresa}}',
+          body: 'Estimado(a) {{nombre}},\n\nNos ponemos en contacto desde Royal Gaming para presentarle nuestra línea de terminales de juego y soluciones técnicas. Estamos seguros de que podemos aportar valor a {{empresa}}.\n\nQuedamos atentos a sus comentarios.\n\nCordialmente,\nEquipo Royal Gaming',
+        },
+        {
+          channel: TemplateChannel.EMAIL,
+          name: 'Cotización de seguimiento',
+          subject: 'Seguimiento a su cotización — Royal Gaming',
+          body: 'Estimado(a) {{nombre}},\n\nEsperamos que se encuentre muy bien. Deseamos hacerle seguimiento a la cotización enviada a {{empresa}} y resolver cualquier duda que pueda tener.\n\nSi lo prefiere, con gusto agendamos una llamada al número {{telefono}}.\n\nCordialmente,\nEquipo Royal Gaming',
+        },
+      ];
+      for (const t of templates) {
+        await templateRepo.save(templateRepo.create(t));
+      }
+      console.log('Default message templates created');
     }
 
     const existingSettings = await settingsRepo.findOne({ where: { id: 1 } });
     if (!existingSettings) {
       await settingsRepo.save(settingsRepo.create({
         id: 1,
-        companyName: 'Royal CRM 2026',
+        companyName: process.env.APP_NAME || 'Royal CRM 2026',
         timezone: 'America/Bogota',
       }));
       console.log('Default company settings created');
     }
 
-    // Seed test customers
     const customerRepo = dataSource.getRepository(Customer);
     const customerCount = await customerRepo.count();
     if (customerCount === 0) {
-      const admin = await userRepo.findOne({ where: { email: 'admin@royalcrm.com' } });
+      const admin = await userRepo.findOne({ where: { email: adminEmail } });
       const statuses = await statusRepo.find({ order: { order: 'ASC' } });
       const statusMap: Record<string, number> = {};
       for (const s of statuses) statusMap[s.name] = s.id;
@@ -111,7 +163,25 @@ async function runSeed(dataSource: DataSource) {
   }
 }
 
+function assertProductionSecrets(): void {
+  if (process.env.NODE_ENV !== 'production') return;
+  const secret = process.env.JWT_SECRET || '';
+  const unsafe =
+    !secret ||
+    secret === 'royal-crm-secret' ||
+    secret.includes('change-me') ||
+    secret.includes('your-super-secret');
+  if (unsafe) {
+    throw new Error(
+      'JWT_SECRET no es seguro en producción. Define un secreto aleatorio de 32+ caracteres en las variables de entorno.',
+    );
+  }
+}
+
 async function bootstrap() {
+  loadRootEnv();
+  assertProductionSecrets();
+
   const app = await NestFactory.create(AppModule);
 
   app.setGlobalPrefix('api');
@@ -138,23 +208,37 @@ async function bootstrap() {
     }),
   );
 
-  const config = new DocumentBuilder()
-    .setTitle('Royal CRM 2026')
-    .setDescription('API del sistema CRM Royal 2026')
-    .setVersion('1.0')
-    .addBearerAuth()
-    .build();
+  const swaggerEnabled =
+    process.env.SWAGGER_ENABLED === 'true' ||
+    (process.env.NODE_ENV !== 'production' && process.env.SWAGGER_ENABLED !== 'false');
 
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api/docs', app, document);
+  if (swaggerEnabled) {
+    const config = new DocumentBuilder()
+      .setTitle('Royal CRM 2026')
+      .setDescription('API del sistema CRM Royal 2026')
+      .setVersion('1.0')
+      .addBearerAuth()
+      .build();
+
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('api/docs', app, document);
+  }
 
   const port = process.env.PORT || 3001;
 
   const dataSource = app.get(DataSource);
-  await runSeed(dataSource);
+  if (process.env.DB_AUTO_MIGRATE === 'true') {
+    await dataSource.runMigrations();
+    console.log('Database migrations applied');
+  }
+  if (process.env.SEED_ON_BOOT === 'true') {
+    await runSeed(dataSource);
+  }
 
   await app.listen(port);
   console.log(`Royal CRM API running on http://localhost:${port}`);
-  console.log(`Swagger docs: http://localhost:${port}/api/docs`);
+  if (swaggerEnabled) {
+    console.log(`Swagger docs: http://localhost:${port}/api/docs`);
+  }
 }
 bootstrap();

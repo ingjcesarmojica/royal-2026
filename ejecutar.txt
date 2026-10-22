@@ -1,8 +1,14 @@
-Para iniciar
-cd "C:\proyectos\CRM ROYAL 2026"
+Para iniciar (desarrollo):
 npm install
 docker-compose up -d
 copy .env.example .env
-npm run db:seed
 npm run dev
-Credenciales: admin@royalcrm.com / admin123
+
+Migraciones y seed: con DB_AUTO_MIGRATE=true y SEED_ON_BOOT=true en .env
+se aplican solos al arrancar la API. Manual: npm run db:migrate / npm run db:seed
+
+Pruebas: npm test
+Lint: npm run lint
+
+Credenciales por defecto (solo desarrollo): admin@royalcrm.com / admin123
+Cámbialas después del primer login.

@@ -1,7 +1,6 @@
-import { IsString, IsOptional, IsEnum, IsNumber, IsUUID, IsArray, ValidateNested, Min } from 'class-validator';
+import { IsString, IsOptional, IsNumber, IsUUID, IsArray, ValidateNested, Min } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { QuoteStatus } from '../entities/quote.entity';
 
 export class QuoteItemDto {
   @ApiProperty({ description: 'Product ID' })

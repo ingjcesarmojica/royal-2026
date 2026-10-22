@@ -18,8 +18,7 @@
     "resolveJsonModule": true,
     "esModuleInterop": true,
     "paths": {
-      "@/*": ["src/*"],
-      "@royal-crm/shared": ["../../packages/shared/src"]
+      "@/*": ["src/*"]
     }
   },
   "include": ["src/**/*"],

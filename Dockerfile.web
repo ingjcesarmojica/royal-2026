@@ -5,8 +5,11 @@ WORKDIR /app
 # Copy everything
 COPY . .
 
-# Install dependencies and build Web
-RUN cd apps/web && npm install && npx next build
+ARG NEXT_PUBLIC_API_URL=http://localhost:3001/api
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+
+# Install dependencies and build Web (shared + web)
+RUN npm install && npm run build --workspace=packages/shared && cd apps/web && npx next build
 
 EXPOSE 3000
 

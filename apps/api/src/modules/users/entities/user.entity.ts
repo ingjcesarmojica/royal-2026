@@ -10,14 +10,9 @@ import { Customer } from '../../customers/entities/customer.entity';
 import { Interaction } from '../../interactions/entities/interaction.entity';
 import { ImportJob } from '../../import/entities/import-job.entity';
 import { AuditLog } from '../../audit/entities/audit-log.entity';
+import { UserRole } from '@royal-crm/shared';
 
-export enum UserRole {
-  ADMIN = 'admin',
-  MANAGER = 'manager',
-  VENDEDOR = 'vendedor',
-  SOPORTE = 'soporte',
-  LECTURA = 'lectura',
-}
+export { UserRole };
 
 export enum AuthProvider {
   GOOGLE = 'google',
