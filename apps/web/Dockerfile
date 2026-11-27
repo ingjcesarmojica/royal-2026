@@ -25,10 +25,9 @@ COPY packages/shared/package*.json ./packages/shared/
 COPY apps/web/package*.json ./apps/web/
 RUN npm ci --omit=dev --ignore-scripts
 
-COPY --from=builder /app/packages/shared/dist ./packages/shared/dist
-COPY --from=builder /app/apps/web/.next ./.next
-COPY --from=builder /app/apps/web/public ./public
-COPY --from=builder /app/apps/web/next.config.js ./
+COPY --from=builder /app/apps/web/.next ./apps/web/.next
+COPY --from=builder /app/apps/web/public ./apps/web/public
+COPY --from=builder /app/apps/web/next.config.js ./apps/web/
 
 WORKDIR /app/apps/web
 
