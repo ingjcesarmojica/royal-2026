@@ -1,7 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Like } from 'typeorm';
 import { Product } from './entities/product.entity';
+import { QuoteItem } from '../quotes/entities/quote-item.entity';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 
@@ -10,6 +11,8 @@ export class ProductsService {
   constructor(
     @InjectRepository(Product)
     private productsRepository: Repository<Product>,
+    @InjectRepository(QuoteItem)
+    private quoteItemsRepository: Repository<QuoteItem>,
   ) {}
 
   async create(dto: CreateProductDto): Promise<Product> {
@@ -52,6 +55,13 @@ export class ProductsService {
 
   async remove(id: string): Promise<void> {
     const product = await this.findOne(id);
+    // PRO-08: no permitir borrar si está usado en cotizaciones
+    const used = await this.quoteItemsRepository.count({ where: { productId: id } });
+    if (used > 0) {
+      throw new ConflictException(
+        `No se puede eliminar el producto porque está en ${used} ítem(s) de cotización`,
+      );
+    }
     await this.productsRepository.remove(product);
   }
 

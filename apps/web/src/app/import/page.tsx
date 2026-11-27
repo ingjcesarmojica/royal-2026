@@ -75,7 +75,10 @@ export default function ImportPage() {
     setImporting(true);
     try {
       const text = await file.text();
-      const rows = text.split('\n').map((row) => row.split(','));
+      // Detectar separador: ';' (Excel español) o ',' (CSV estándar)
+      const firstLine = text.split('\n')[0] || '';
+      const sep = (firstLine.match(/;/g) || []).length >= (firstLine.match(/,/g) || []).length ? ';' : ',';
+      const rows = text.split('\n').map((row) => row.split(sep));
       const headers = rows[0];
       const data = rows.slice(1).map((row) => {
         const obj: any = {};

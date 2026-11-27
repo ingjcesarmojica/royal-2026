@@ -28,7 +28,6 @@ export class UpdateCustomerDto {
   address?: string;
 
   @ApiProperty({ required: false })
-  @IsString()
   @IsOptional()
   statusId?: string;
 

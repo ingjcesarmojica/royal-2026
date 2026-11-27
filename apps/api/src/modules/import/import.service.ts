@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ImportJob, ImportJobStatus } from './entities/import-job.entity';
 import { Customer, CustomerSource } from '../customers/entities/customer.entity';
+import { CustomerStatus } from '../statuses/entities/customer-status.entity';
 
 export interface ImportResult {
   jobId: string;
@@ -19,6 +20,8 @@ export class ImportService {
     private importJobsRepository: Repository<ImportJob>,
     @InjectRepository(Customer)
     private customersRepository: Repository<Customer>,
+    @InjectRepository(CustomerStatus)
+    private statusesRepository: Repository<CustomerStatus>,
   ) {}
 
   async processCSV(
@@ -38,6 +41,13 @@ export class ImportService {
     const errors: { row: number; message: string; data: any }[] = [];
     let successCount = 0;
 
+    // Estado por defecto "Por contactar"
+    const [defaultStatus] = await this.statusesRepository.find({ order: { order: 'ASC' }, take: 1 });
+    const defaultStatusId = defaultStatus ? String(defaultStatus.id) : undefined;
+
+    // IMP-04: control de duplicados dentro del archivo y contra la BD
+    const seenEmails = new Set<string>();
+
     for (let i = 0; i < data.length; i++) {
       try {
         const rowData = data[i];
@@ -45,11 +55,31 @@ export class ImportService {
         this.validateCustomerData(customerData, i + 1, errors);
 
         if (!errors.find((e) => e.row === i + 1)) {
+          // Duplicado dentro del mismo archivo
+          if (customerData.email) {
+            const key = String(customerData.email).toLowerCase();
+            if (seenEmails.has(key)) {
+              errors.push({ row: i + 1, message: `Correo duplicado en el archivo: ${customerData.email}`, data: customerData });
+              continue;
+            }
+            seenEmails.add(key);
+            // Duplicado contra clientes existentes (case-insensitive)
+            const exists = await this.customersRepository
+              .createQueryBuilder('c')
+              .where('LOWER(c.email) = LOWER(:email)', { email: customerData.email })
+              .getOne();
+            if (exists) {
+              errors.push({ row: i + 1, message: `Ya existe un cliente con el correo ${customerData.email}`, data: customerData });
+              continue;
+            }
+          }
+
           await this.customersRepository.save(
             this.customersRepository.create({
               ...customerData,
               source: CustomerSource.CSV_IMPORT,
               ownerId: userId,
+              statusId: customerData.statusId || defaultStatusId,
             }),
           );
           successCount++;

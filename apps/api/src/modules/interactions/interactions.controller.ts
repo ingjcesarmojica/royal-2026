@@ -21,7 +21,7 @@ export class InteractionsController {
     const interaction = await this.interactionsService.create({
       ...dto,
       userId: req.user.id,
-    });
+    }, req.user);
     await this.auditService.log(req.user.id, 'create', 'interaction', interaction.id, undefined, {
       customerId: dto.customerId,
       type: dto.type,
@@ -31,8 +31,8 @@ export class InteractionsController {
 
   @Get('customer/:customerId')
   @ApiOperation({ summary: 'Get interactions by customer' })
-  async findByCustomer(@Param('customerId') customerId: string) {
-    return this.interactionsService.findByCustomer(customerId);
+  async findByCustomer(@Param('customerId') customerId: string, @Req() req: any) {
+    return this.interactionsService.findByCustomer(customerId, req.user);
   }
 
   @Delete(':id')

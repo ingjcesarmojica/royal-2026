@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Put, Body, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Put, Body, Param, UseGuards, Req } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { MessagesService } from './messages.service';
 import { CreateMessageDto } from './dto/create-message.dto';
@@ -14,14 +14,14 @@ export class MessagesController {
 
   @Post()
   @ApiOperation({ summary: 'Create a new message' })
-  async create(@Body() dto: CreateMessageDto) {
-    return this.messagesService.create(dto);
+  async create(@Body() dto: CreateMessageDto, @Req() req: any) {
+    return this.messagesService.create(dto, req.user);
   }
 
   @Get('customer/:customerId')
   @ApiOperation({ summary: 'Get messages by customer' })
-  async findByCustomer(@Param('customerId') customerId: string) {
-    return this.messagesService.findByCustomer(customerId);
+  async findByCustomer(@Param('customerId') customerId: string, @Req() req: any) {
+    return this.messagesService.findByCustomer(customerId, req.user);
   }
 
   @Put(':id/status')

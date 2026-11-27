@@ -16,6 +16,9 @@ import {
   Filter,
   UserCheck,
   Check,
+  MoreVertical,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -25,7 +28,7 @@ interface Customer {
   company: string;
   email: string;
   phone: string;
-  status: { name: string; color: string };
+  status: { id?: number; name: string; color: string };
   owner: { fullName: string; id: string };
   ownerId: string;
   createdAt: string;
@@ -56,6 +59,12 @@ export default function CustomersPage() {
     phone: '',
     notes: '',
   });
+  const [statuses, setStatuses] = useState<any[]>([]);
+  const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
+  const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
+  const [editForm, setEditForm] = useState({
+    fullName: '', company: '', email: '', phone: '', notes: '', statusId: '', ownerId: '',
+  });
 
   const isAdmin = currentUser?.role === 'admin';
 
@@ -74,6 +83,7 @@ export default function CustomersPage() {
       }
     }
     loadCustomers();
+    loadStatuses();
 
     const interval = setInterval(loadCustomers, 2 * 60 * 1000);
     const handleVisibility = () => {
@@ -107,6 +117,15 @@ export default function CustomersPage() {
     }
   };
 
+  const loadStatuses = async () => {
+    try {
+      const response = await api.get('/statuses');
+      setStatuses(response.data);
+    } catch (error) {
+      console.error('Error loading statuses:', error);
+    }
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -117,6 +136,53 @@ export default function CustomersPage() {
       loadCustomers();
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Error al crear cliente');
+    }
+  };
+
+  const openEdit = (customer: Customer) => {
+    setMenuOpenId(null);
+    setEditingCustomer(customer);
+    setEditForm({
+      fullName: customer.fullName,
+      company: customer.company || '',
+      email: customer.email || '',
+      phone: customer.phone || '',
+      notes: (customer as any).notes || '',
+      statusId: String(customer.status?.id ?? ''),
+      ownerId: customer.ownerId || '',
+    });
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editingCustomer) return;
+    try {
+      const payload: any = {
+        fullName: editForm.fullName,
+        company: editForm.company,
+        email: editForm.email || undefined,
+        phone: editForm.phone || undefined,
+        notes: editForm.notes,
+      };
+      if (editForm.statusId) payload.statusId = editForm.statusId;
+      if (isAdmin && editForm.ownerId) payload.ownerId = editForm.ownerId;
+      await api.put(`/customers/${editingCustomer.id}`, payload);
+      toast.success('Cliente actualizado');
+      setEditingCustomer(null);
+      loadCustomers();
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Error al actualizar cliente');
+    }
+  };
+
+  const handleDelete = async (customer: Customer) => {
+    setMenuOpenId(null);
+    if (!confirm(`¿Eliminar al cliente ${customer.fullName}?`)) return;
+    try {
+      await api.delete(`/customers/${customer.id}`);
+      toast.success('Cliente eliminado');
+      loadCustomers();
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Error al eliminar cliente');
     }
   };
 
@@ -221,11 +287,9 @@ export default function CustomersPage() {
                   <th className="px-6 py-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Vendedor
                   </th>
-                  {isAdmin && (
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                      Acciones
-                    </th>
-                  )}
+                  <th className="px-6 py-4 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    Acciones
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -291,27 +355,46 @@ export default function CustomersPage() {
                         <span className="text-sm">{customer.owner?.fullName || 'Sin asignar'}</span>
                       </div>
                     </td>
-                    {isAdmin && (
-                      <td className="px-6 py-4">
+                    <td className="px-6 py-4 text-right">
+                      <div className="relative inline-block text-left">
                         <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setAssignModal({ customerId: customer.id, currentOwner: customer.ownerId || '' });
-                            setSelectedOwner(customer.ownerId || '');
-                            if (users.length === 0) loadUsers();
-                          }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200 transition-colors"
+                          onClick={(e) => { e.stopPropagation(); setMenuOpenId(menuOpenId === customer.id ? null : customer.id); }}
+                          className="p-2 rounded-lg hover:bg-muted transition-colors text-muted-foreground"
+                          title="Acciones"
                         >
-                          <UserCheck className="w-3.5 h-3.5" />
-                          Asignar
+                          <MoreVertical className="w-5 h-5" />
                         </button>
-                      </td>
-                    )}
+                        {menuOpenId === customer.id && (
+                          <div className="absolute right-0 mt-1 w-44 bg-card border border-border rounded-xl shadow-lg z-20 py-1">
+                            <button
+                              onClick={(e) => { e.stopPropagation(); openEdit(customer); }}
+                              className="w-full flex items-center gap-2 px-4 py-2 text-sm hover:bg-muted transition-colors text-card-foreground"
+                            >
+                              <Pencil className="w-4 h-4" /> Editar
+                            </button>
+                            {isAdmin && (
+                              <button
+                                onClick={(e) => { e.stopPropagation(); setMenuOpenId(null); setAssignModal({ customerId: customer.id, currentOwner: customer.ownerId || '' }); setSelectedOwner(customer.ownerId || ''); if (users.length === 0) loadUsers(); }}
+                                className="w-full flex items-center gap-2 px-4 py-2 text-sm hover:bg-muted transition-colors text-card-foreground"
+                              >
+                                <UserCheck className="w-4 h-4" /> Asignar
+                              </button>
+                            )}
+                            <button
+                              onClick={(e) => { e.stopPropagation(); handleDelete(customer); }}
+                              className="w-full flex items-center gap-2 px-4 py-2 text-sm hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-red-600"
+                            >
+                              <Trash2 className="w-4 h-4" /> Eliminar
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </td>
                   </tr>
                 ))}
                 {filteredCustomers.length === 0 && (
                   <tr>
-                    <td colSpan={isAdmin ? 6 : 5} className="px-6 py-16 text-center">
+                    <td colSpan={6} className="px-6 py-16 text-center">
                       <Users className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
                       <p className="text-muted-foreground font-medium">No se encontraron clientes</p>
                       <p className="text-sm text-muted-foreground mt-1">
@@ -416,6 +499,80 @@ export default function CustomersPage() {
                   >
                     Crear Cliente
                   </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* Edit Modal */}
+        {editingCustomer && (
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+            <div className="bg-card rounded-2xl border border-border w-full max-w-md shadow-2xl">
+              <div className="flex items-center justify-between p-6 border-b border-border">
+                <h2 className="text-xl font-bold text-card-foreground">Editar Cliente</h2>
+                <button onClick={() => setEditingCustomer(null)} className="p-2 rounded-lg hover:bg-muted transition-colors">
+                  <X className="w-5 h-5 text-muted-foreground" />
+                </button>
+              </div>
+              <form onSubmit={(e) => { e.preventDefault(); handleSaveEdit(); }} className="p-6 space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-card-foreground mb-1.5">Nombre completo *</label>
+                  <input type="text" required value={editForm.fullName}
+                    onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })}
+                    className="w-full px-4 py-3 bg-background border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all" />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-card-foreground mb-1.5">Empresa</label>
+                  <input type="text" value={editForm.company}
+                    onChange={(e) => setEditForm({ ...editForm, company: e.target.value })}
+                    className="w-full px-4 py-3 bg-background border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all" />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-card-foreground mb-1.5">Email</label>
+                    <input type="email" value={editForm.email}
+                      onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                      className="w-full px-4 py-3 bg-background border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-card-foreground mb-1.5">Teléfono</label>
+                    <input type="tel" value={editForm.phone}
+                      onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                      className="w-full px-4 py-3 bg-background border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all" />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-card-foreground mb-1.5">Estado</label>
+                  <select value={editForm.statusId}
+                    onChange={(e) => setEditForm({ ...editForm, statusId: e.target.value })}
+                    className="w-full px-4 py-3 bg-background border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all">
+                    <option value="">Sin estado</option>
+                    {statuses.map((s) => (<option key={s.id} value={String(s.id)}>{s.name}</option>))}
+                  </select>
+                </div>
+                {isAdmin && (
+                  <div>
+                    <label className="block text-sm font-medium text-card-foreground mb-1.5">Vendedor</label>
+                    <select value={editForm.ownerId}
+                      onChange={(e) => setEditForm({ ...editForm, ownerId: e.target.value })}
+                      className="w-full px-4 py-3 bg-background border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all">
+                      <option value="">Sin asignar</option>
+                      {users.map((u) => (<option key={u.id} value={u.id}>{u.fullName}</option>))}
+                    </select>
+                  </div>
+                )}
+                <div>
+                  <label className="block text-sm font-medium text-card-foreground mb-1.5">Notas</label>
+                  <textarea rows={3} value={editForm.notes}
+                    onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
+                    className="w-full px-4 py-3 bg-background border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all resize-none" />
+                </div>
+                <div className="flex justify-end gap-3 pt-4">
+                  <button type="button" onClick={() => setEditingCustomer(null)}
+                    className="px-5 py-2.5 text-sm font-medium border border-border rounded-xl hover:bg-muted transition-colors">Cancelar</button>
+                  <button type="submit"
+                    className="px-5 py-2.5 text-sm font-medium gradient-primary text-white rounded-xl hover:shadow-royal transition-all duration-300">Guardar Cambios</button>
                 </div>
               </form>
             </div>

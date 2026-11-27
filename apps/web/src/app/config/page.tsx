@@ -76,6 +76,13 @@ export default function ConfigPage() {
       return;
     }
 
+    // CFG-03: rechazar archivos mayores a 2 MB
+    const MAX_SIZE = 2 * 1024 * 1024;
+    if (file.size > MAX_SIZE) {
+      toast.error('La imagen supera el tamaño máximo de 2 MB');
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = (event) => {
       const result = event.target?.result as string;

@@ -3,6 +3,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -28,12 +29,16 @@ export class MessagesService {
     private emailService: EmailService,
   ) {}
 
-  async create(dto: CreateMessageDto): Promise<Message> {
+  async create(dto: CreateMessageDto, user?: any): Promise<Message> {
     const customer = await this.customersRepository.findOne({
       where: { id: dto.customerId },
     });
     if (!customer) {
       throw new NotFoundException(`Cliente con ID ${dto.customerId} no encontrado`);
+    }
+    // Aislamiento: un vendedor solo opera sobre sus propios clientes
+    if (user && user.role === 'vendedor' && (customer as any).ownerId !== user.id) {
+      throw new ForbiddenException('Access denied');
     }
 
     let template: MessageTemplate | null = null;
@@ -46,7 +51,7 @@ export class MessagesService {
       }
     }
 
-    const content = String(dto.payload?.content ?? '').trim();
+    const content = String(dto.payload?.content ?? dto.payload?.html ?? '').trim();
     if (!content) {
       throw new BadRequestException('El contenido del mensaje no puede estar vacío');
     }
@@ -91,10 +96,12 @@ export class MessagesService {
           message.payload?.subject ||
           template?.subject ||
           `Mensaje de ${this.companyName()}`;
+        const html = message.payload?.html ? rendered : undefined;
         providerResponse = await this.emailService.send({
           to: customer.email,
           subject,
           text: rendered,
+          html,
         });
       }
 
@@ -146,7 +153,13 @@ export class MessagesService {
     return content.replace(/\{\{\s*([\w]+)\s*\}\}/g, (_match, key: string) => variables[key] ?? '');
   }
 
-  async findByCustomer(customerId: string): Promise<Message[]> {
+  async findByCustomer(customerId: string, user?: any): Promise<Message[]> {
+    if (user && user.role === 'vendedor') {
+      const customer = await this.customersRepository.findOne({ where: { id: customerId } });
+      if (!customer || (customer as any).ownerId !== user.id) {
+        throw new ForbiddenException('Access denied');
+      }
+    }
     return this.messagesRepository.find({
       where: { customerId },
       relations: ['template'],

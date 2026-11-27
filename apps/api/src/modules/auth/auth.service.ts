@@ -2,7 +2,7 @@ import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/co
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { UsersService } from '../users/users.service';
-import { User, AuthProvider } from '../users/entities/user.entity';
+import { User, AuthProvider, UserRole } from '../users/entities/user.entity';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 
@@ -22,6 +22,8 @@ export class AuthService {
     const hashedPassword = await bcrypt.hash(dto.password, 10);
     const user = await this.usersService.create({
       ...dto,
+      // Seguridad: el registro público nunca puede crear administradores
+      role: UserRole.VENDEDOR,
       password: hashedPassword,
       authProvider: AuthProvider.PASSWORD,
     });
@@ -32,12 +34,20 @@ export class AuthService {
   async login(dto: LoginDto) {
     const user = await this.usersService.findByEmail(dto.email);
     if (!user || !user.password) {
-      throw new UnauthorizedException('Invalid credentials');
+      // Mensaje genérico: no revela si el correo existe
+      throw new UnauthorizedException('Credenciales inválidas');
+    }
+
+    if (!(user as any).active) {
+      // Usuario desactivado: mismo mensaje genérico
+      throw new UnauthorizedException('Credenciales inválidas');
     }
 
     const isPasswordValid = await bcrypt.compare(dto.password, user.password);
+
     if (!isPasswordValid) {
-      throw new UnauthorizedException('Invalid credentials');
+      // Mensaje genérico para no exponer el hash ni la contraseña
+      throw new UnauthorizedException('Credenciales inválidas');
     }
 
     return this.generateTokens(user);

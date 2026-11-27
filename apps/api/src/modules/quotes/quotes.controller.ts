@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards, Request, ForbiddenException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { QuotesService } from './quotes.service';
 import { CreateQuoteDto } from './dto/create-quote.dto';
@@ -33,11 +33,14 @@ export class QuotesController {
   @ApiQuery({ name: 'status', required: false })
   @ApiQuery({ name: 'userId', required: false })
   async findAll(
+    @Request() req: any,
     @Query('customerId') customerId?: string,
     @Query('status') status?: string,
     @Query('userId') userId?: string,
   ) {
-    return this.quotesService.findAll({ customerId, status, userId });
+    // Aislamiento: vendedor ve solo las suyas; admin ve todas
+    const scopedUserId = req.user.role === 'vendedor' ? req.user.id : userId;
+    return this.quotesService.findAll({ customerId, status, userId: scopedUserId });
   }
 
   @Get('stats')
@@ -48,13 +51,21 @@ export class QuotesController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Get quote by ID' })
-  async findOne(@Param('id') id: string) {
-    return this.quotesService.findOne(id);
+  async findOne(@Param('id') id: string, @Request() req: any) {
+    const quote = await this.quotesService.findOne(id);
+    if (req.user.role === 'vendedor' && quote.userId !== req.user.id) {
+      throw new ForbiddenException('Access denied');
+    }
+    return quote;
   }
 
   @Put(':id')
   @ApiOperation({ summary: 'Update quote' })
   async update(@Param('id') id: string, @Body() dto: UpdateQuoteDto, @Request() req: any) {
+    const existing = await this.quotesService.findOne(id);
+    if (req.user.role === 'vendedor' && existing.userId !== req.user.id) {
+      throw new ForbiddenException('Access denied');
+    }
     const quote = await this.quotesService.update(id, dto);
     await this.auditService.log(req.user.id, 'update', 'quote', id, undefined, {
       status: quote.status,
@@ -66,6 +77,10 @@ export class QuotesController {
   @Delete(':id')
   @ApiOperation({ summary: 'Delete quote' })
   async remove(@Param('id') id: string, @Request() req: any) {
+    const existing = await this.quotesService.findOne(id);
+    if (req.user.role === 'vendedor' && existing.userId !== req.user.id) {
+      throw new ForbiddenException('Access denied');
+    }
     await this.quotesService.remove(id);
     await this.auditService.log(req.user.id, 'delete', 'quote', id);
     return { message: 'Quote deleted' };

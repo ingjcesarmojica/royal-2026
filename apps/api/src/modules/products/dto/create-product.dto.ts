@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsEnum, IsNumber, IsBoolean, Min } from 'class-validator';
+import { IsString, IsOptional, IsEnum, IsNumber, IsBoolean, IsInt, Min } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ProductCategory } from '../entities/product.entity';
 
@@ -22,7 +22,7 @@ export class CreateProductDto {
   category?: ProductCategory;
 
   @ApiPropertyOptional({ example: 8 })
-  @IsNumber()
+  @IsInt({ message: 'El número de posiciones debe ser un entero' })
   @Min(1)
   @IsOptional()
   positions?: number;

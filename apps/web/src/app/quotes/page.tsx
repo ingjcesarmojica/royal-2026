@@ -344,7 +344,7 @@ export default function QuotesPage() {
       })
       .join('');
 
-    const html = `
+    let html = `
       <!DOCTYPE html>
       <html>
       <head>
@@ -356,10 +356,16 @@ export default function QuotesPage() {
           body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #1a1a2e; font-size: 12px; line-height: 1.5; }
 
           .page {
-            width: 210mm; min-height: 297mm; position: relative;
+            width: 210mm; height: 297mm; position: relative;
             background: white; page-break-after: always; overflow: hidden;
           }
           .page:last-child { page-break-after: auto; }
+
+          /* NUMERACION DE PAGINA (dentro de cada hoja, sobre el pie) */
+          .pagenum {
+            position: absolute; bottom: 30mm; left: 0; right: 0;
+            text-align: center; font-size: 10px; color: #888;
+          }
 
           /* HEADER FIXED - imagen fija en cada hoja */
           .header-fixed {
@@ -571,6 +577,14 @@ export default function QuotesPage() {
       </body>
       </html>
     `;
+
+    // Inyectar numeracion "Pagina X de Y" en cada hoja (evita paginas en blanco y las numera)
+    const totalPages = (quote.items?.length || 0) + 2; // propuesta + productos + totales
+    let __pageNum = 0;
+    html = html.replace(/<div class="page">/g, () => {
+      __pageNum += 1;
+      return `<div class="page"><div class="pagenum">Página ${__pageNum} de ${totalPages}</div>`;
+    });
 
     printWindow.document.write(html);
     printWindow.document.close();

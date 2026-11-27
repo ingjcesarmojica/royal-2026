@@ -1,7 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Like } from 'typeorm';
 import { Customer } from './entities/customer.entity';
+import { CustomerStatus } from '../statuses/entities/customer-status.entity';
+import { Quote } from '../quotes/entities/quote.entity';
+import { Message } from '../messages/entities/message.entity';
+import { Interaction } from '../interactions/entities/interaction.entity';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
 
@@ -10,10 +14,39 @@ export class CustomersService {
   constructor(
     @InjectRepository(Customer)
     private customersRepository: Repository<Customer>,
+    @InjectRepository(CustomerStatus)
+    private statusesRepository: Repository<CustomerStatus>,
+    @InjectRepository(Quote)
+    private quotesRepository: Repository<Quote>,
+    @InjectRepository(Message)
+    private messagesRepository: Repository<Message>,
+    @InjectRepository(Interaction)
+    private interactionsRepository: Repository<Interaction>,
   ) {}
 
+  private async defaultStatusId(): Promise<string | undefined> {
+    // Estado por defecto: "Por contactar" (menor order)
+    const [status] = await this.statusesRepository.find({ order: { order: 'ASC' }, take: 1 });
+    return status ? String(status.id) : undefined;
+  }
+
   async create(dto: CreateCustomerDto): Promise<Customer> {
-    const customer = this.customersRepository.create(dto);
+    // CLI-04: evitar correos duplicados (case-insensitive)
+    if (dto.email) {
+      const existing = await this.customersRepository
+        .createQueryBuilder('c')
+        .where('LOWER(c.email) = LOWER(:email)', { email: dto.email })
+        .getOne();
+      if (existing) {
+        throw new ConflictException('Ya existe un cliente con ese correo');
+      }
+    }
+    // CLI-01/PIP-02: asignar estado por defecto si no viene
+    const data: any = { ...dto };
+    if (!data.statusId) {
+      data.statusId = await this.defaultStatusId();
+    }
+    const customer = this.customersRepository.create(data as Partial<Customer>);
     return this.customersRepository.save(customer);
   }
 
@@ -50,20 +83,27 @@ export class CustomersService {
 
   async update(id: string, dto: UpdateCustomerDto): Promise<Customer> {
     const customer = await this.findOne(id);
-    Object.assign(customer, dto);
-    return this.customersRepository.save(customer);
+    // Separar FK (statusId/ownerId) para aplicarlas con update directo y evitar
+    // que la relación cargada sobrescriba el cambio en el save.
+    const { statusId, ownerId, ...rest } = dto as any;
+    Object.assign(customer, rest);
+    await this.customersRepository.save(customer);
+    if (statusId !== undefined) await this.customersRepository.update(id, { statusId });
+    if (ownerId !== undefined) await this.customersRepository.update(id, { ownerId });
+    return this.findOne(id);
   }
 
   async updateStatus(id: string, statusId: string): Promise<Customer> {
-    const customer = await this.findOne(id);
-    customer.statusId = statusId;
-    return this.customersRepository.save(customer);
+    await this.findOne(id);
+    // update directo para no sobrescribir el FK con la relación cargada
+    await this.customersRepository.update(id, { statusId });
+    return this.findOne(id);
   }
 
   async assignOwner(id: string, ownerId: string): Promise<Customer> {
-    const customer = await this.findOne(id);
-    customer.ownerId = ownerId;
-    return this.customersRepository.save(customer);
+    await this.findOne(id);
+    await this.customersRepository.update(id, { ownerId });
+    return this.findOne(id);
   }
 
   async bulkReassign(fromOwnerId: string | null, toOwnerId: string): Promise<{ affected: number }> {
@@ -84,6 +124,16 @@ export class CustomersService {
 
   async remove(id: string): Promise<void> {
     const customer = await this.findOne(id);
+    // CLI-09: no permitir borrar si tiene cotizaciones
+    const quotes = await this.quotesRepository.count({ where: { customerId: id } });
+    if (quotes > 0) {
+      throw new ConflictException(
+        `No se puede eliminar el cliente porque tiene ${quotes} cotización(es) asociadas`,
+      );
+    }
+    // Eliminar dependencias (mensajes e interacciones) para no chocar con FK
+    await this.messagesRepository.delete({ customerId: id });
+    await this.interactionsRepository.delete({ customerId: id });
     await this.customersRepository.remove(customer);
   }
 
@@ -105,8 +155,8 @@ export class CustomersService {
     return this.customersRepository
       .createQueryBuilder('customer')
       .leftJoin('customer.owner', 'owner')
-      .select('owner.id', 'ownerId')
-      .addSelect('owner.full_name', 'ownerName')
+      .select('owner.id', 'userId')
+      .addSelect('owner.full_name', 'vendedor')
       .addSelect('COUNT(customer.id)', 'count')
       .groupBy('owner.id')
       .addGroupBy('owner.full_name')
