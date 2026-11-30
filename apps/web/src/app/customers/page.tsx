@@ -19,6 +19,8 @@ import {
   MoreVertical,
   Pencil,
   Trash2,
+  MessageCircle,
+  Send,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -62,6 +64,10 @@ export default function CustomersPage() {
   const [statuses, setStatuses] = useState<any[]>([]);
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
+  const [contactModal, setContactModal] = useState<{ customer: Customer; channel: 'whatsapp' | 'email' } | null>(null);
+  const [contactMessage, setContactMessage] = useState('');
+  const [contactSubject, setContactSubject] = useState('');
+  const [sendingMessage, setSendingMessage] = useState(false);
   const [editForm, setEditForm] = useState({
     fullName: '', company: '', email: '', phone: '', notes: '', statusId: '', ownerId: '',
   });
@@ -199,6 +205,44 @@ export default function CustomersPage() {
       toast.error(error.response?.data?.message || 'Error al asignar cliente');
     } finally {
       setAssigning(false);
+    }
+  };
+
+  const openContact = (customer: Customer, channel: 'whatsapp' | 'email') => {
+    setMenuOpenId(null);
+    setContactMessage('');
+    setContactSubject('');
+    setContactModal({ customer, channel });
+  };
+
+  const handleSendMessage = async () => {
+    if (!contactModal || !contactMessage.trim() || sendingMessage) return;
+    const { customer, channel } = contactModal;
+    setSendingMessage(true);
+    try {
+      const payload: Record<string, any> = { content: contactMessage };
+      if (channel === 'email' && contactSubject.trim()) payload.subject = contactSubject;
+
+      const res = await api.post('/messages', {
+        customerId: customer.id,
+        channel,
+        direction: 'out',
+        payload,
+      });
+
+      const sent = res.data;
+      if (sent.status === 'fallido') {
+        toast.error(`No se pudo enviar: ${sent.payload?.error || 'error desconocido'}`, { duration: 6000 });
+      } else {
+        toast.success(channel === 'whatsapp' ? 'Mensaje enviado por WhatsApp' : 'Email enviado exitosamente');
+        setContactModal(null);
+        setContactMessage('');
+        setContactSubject('');
+      }
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Error al enviar mensaje');
+    } finally {
+      setSendingMessage(false);
     }
   };
 
@@ -371,6 +415,18 @@ export default function CustomersPage() {
                               className="w-full flex items-center gap-2 px-4 py-2 text-sm hover:bg-muted transition-colors text-card-foreground"
                             >
                               <Pencil className="w-4 h-4" /> Editar
+                            </button>
+                            <button
+                              onClick={(e) => { e.stopPropagation(); openContact(customer, 'whatsapp'); }}
+                              className="w-full flex items-center gap-2 px-4 py-2 text-sm hover:bg-muted transition-colors text-card-foreground"
+                            >
+                              <MessageCircle className="w-4 h-4 text-green-500" /> Enviar WhatsApp
+                            </button>
+                            <button
+                              onClick={(e) => { e.stopPropagation(); openContact(customer, 'email'); }}
+                              className="w-full flex items-center gap-2 px-4 py-2 text-sm hover:bg-muted transition-colors text-card-foreground"
+                            >
+                              <Mail className="w-4 h-4 text-blue-500" /> Enviar Email
                             </button>
                             {isAdmin && (
                               <button
@@ -667,6 +723,95 @@ export default function CustomersPage() {
                   </button>
                 </div>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Contact Modal */}
+        {contactModal && (
+          <div
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+            onClick={() => !sendingMessage && setContactModal(null)}
+          >
+            <div
+              className="bg-card rounded-2xl border border-border w-full max-w-md shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between p-6 border-b border-border">
+                <div>
+                  <h2 className="text-xl font-bold text-card-foreground flex items-center gap-2">
+                    {contactModal.channel === 'whatsapp' ? (
+                      <>
+                        <MessageCircle className="w-5 h-5 text-green-500" /> Enviar WhatsApp
+                      </>
+                    ) : (
+                      <>
+                        <Mail className="w-5 h-5 text-blue-500" /> Enviar Email
+                      </>
+                    )}
+                  </h2>
+                  <p className="text-sm text-muted-foreground mt-0.5">
+                    {contactModal.customer.fullName}
+                    {' · '}
+                    {contactModal.channel === 'whatsapp'
+                      ? contactModal.customer.phone || 'Sin teléfono'
+                      : contactModal.customer.email || 'Sin email'}
+                  </p>
+                </div>
+                <button
+                  onClick={() => setContactModal(null)}
+                  className="p-2 rounded-lg hover:bg-muted transition-colors"
+                >
+                  <X className="w-5 h-5 text-muted-foreground" />
+                </button>
+              </div>
+              <form onSubmit={(e) => { e.preventDefault(); handleSendMessage(); }} className="p-6 space-y-4">
+                {contactModal.channel === 'email' && (
+                  <div>
+                    <label className="block text-sm font-medium text-card-foreground mb-1.5">Asunto</label>
+                    <input
+                      type="text"
+                      placeholder="Asunto del correo"
+                      value={contactSubject}
+                      onChange={(e) => setContactSubject(e.target.value)}
+                      className="w-full px-4 py-3 bg-background border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
+                    />
+                  </div>
+                )}
+                <div>
+                  <label className="block text-sm font-medium text-card-foreground mb-1.5">Mensaje *</label>
+                  <textarea
+                    placeholder="Escribe tu mensaje..."
+                    value={contactMessage}
+                    onChange={(e) => setContactMessage(e.target.value)}
+                    className="w-full px-4 py-3 bg-background border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all resize-none"
+                    rows={4}
+                    required
+                  />
+                </div>
+                <div className="flex justify-end gap-3 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setContactModal(null)}
+                    disabled={sendingMessage}
+                    className="px-5 py-2.5 text-sm font-medium border border-border rounded-xl hover:bg-muted transition-colors disabled:opacity-50"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={!contactMessage.trim() || sendingMessage}
+                    className="px-5 py-2.5 text-sm font-medium gradient-primary text-white rounded-xl hover:shadow-royal transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2"
+                  >
+                    {sendingMessage ? (
+                      <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                    ) : (
+                      <Send className="w-4 h-4" />
+                    )}
+                    Enviar
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         )}
