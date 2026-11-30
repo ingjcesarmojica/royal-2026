@@ -5,6 +5,7 @@ import { User, UserRole, AuthProvider } from '../../modules/users/entities/user.
 import { Customer, CustomerSource } from '../../modules/customers/entities/customer.entity';
 import { CustomerStatus } from '../../modules/statuses/entities/customer-status.entity';
 import { CompanySettings } from '../../modules/config/entities/company-settings.entity';
+import { MessageTemplate, TemplateChannel } from '../../modules/messages/templates/entities/message-template.entity';
 
 async function seed() {
   await dataSource.initialize();
@@ -50,6 +51,82 @@ async function seed() {
       }),
     );
     console.log('✅ Default company settings created');
+  }
+
+  const templateRepository = dataSource.getRepository(MessageTemplate);
+  const existingTemplates = await templateRepository.count();
+  if (existingTemplates === 0) {
+    const emailTemplates = [
+      {
+        channel: TemplateChannel.EMAIL,
+        name: 'Bienvenida',
+        subject: '¡Bienvenido a {{empresa}}, {{nombre}}! 🎉',
+        isDefault: true,
+        variables: [],
+        body: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#333;">
+  <div style="background:linear-gradient(135deg,#7c3aed,#a855f7);padding:32px;text-align:center;border-radius:12px 12px 0 0;">
+    <h1 style="color:#fff;margin:0;font-size:26px;">¡Bienvenido {{nombre}}! 🎉</h1>
+  </div>
+  <div style="padding:28px;background:#f9fafb;">
+    <p style="font-size:16px;">Hola <strong>{{nombre}}</strong>,</p>
+    <p style="font-size:16px;">Gracias por confiar en <strong>{{empresa}}</strong>. Estamos felices de tenerte como cliente.</p>
+    <p style="font-size:16px;">Nuestro equipo está a tu disposición para lo que necesites.</p>
+    <div style="text-align:center;margin:28px 0;">
+      <a href="https://tudominio.com" style="background:#7c3aed;color:#fff;padding:14px 28px;text-decoration:none;border-radius:8px;font-weight:bold;display:inline-block;">Visitar mi cuenta</a>
+    </div>
+    <p style="font-size:14px;color:#6b7280;">Saludos cordiales,<br/>El equipo de <strong>{{empresa}}</strong></p>
+  </div>
+  <div style="text-align:center;padding:16px;font-size:12px;color:#9ca3af;">© 2026 {{empresa}}. Todos los derechos reservados.</div>
+</div>`,
+      },
+      {
+        channel: TemplateChannel.EMAIL,
+        name: 'Seguimiento',
+        subject: '¿Cómo va todo, {{nombre}}? Te contactamos de {{empresa}}',
+        isDefault: false,
+        variables: [],
+        body: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#333;">
+  <div style="background:#0ea5e9;padding:28px;text-align:center;border-radius:12px 12px 0 0;">
+    <h2 style="color:#fff;margin:0;">Hola {{nombre}} 👋</h2>
+  </div>
+  <div style="padding:28px;background:#f9fafb;">
+    <p style="font-size:16px;">Te escribimos de <strong>{{empresa}}</strong> para saber cómo va todo.</p>
+    <p style="font-size:16px;">¿Tienes alguna duda o podemos ayudarte con algo más?</p>
+    <div style="text-align:center;margin:28px 0;">
+      <a href="https://tudominio.com/contacto" style="background:#0ea5e9;color:#fff;padding:14px 28px;text-decoration:none;border-radius:8px;font-weight:bold;display:inline-block;">Contactar ahora</a>
+    </div>
+    <p style="font-size:14px;color:#6b7280;">Quedamos atentos,<br/><strong>{{empresa}}</strong></p>
+  </div>
+</div>`,
+      },
+      {
+        channel: TemplateChannel.EMAIL,
+        name: 'Promoción',
+        subject: '🎁 Oferta especial para {{nombre}} de {{empresa}}',
+        isDefault: false,
+        variables: [],
+        body: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#333;">
+  <div style="background:#f59e0b;padding:32px;text-align:center;border-radius:12px 12px 0 0;">
+    <h1 style="color:#fff;margin:0;font-size:26px;">🎁 ¡Oferta especial!</h1>
+  </div>
+  <div style="padding:28px;background:#fffbeb;">
+    <p style="font-size:16px;">Hola <strong>{{nombre}}</strong>,</p>
+    <p style="font-size:16px;">Preparamos una <strong>promoción exclusiva</strong> para ti en <strong>{{empresa}}</strong>.</p>
+    <div style="text-align:center;margin:24px 0;">
+      <img src="https://via.placeholder.com/500x200/f59e0b/ffffff?text=Oferta+Especial" alt="Oferta" style="max-width:100%;border-radius:10px;" />
+    </div>
+    <div style="text-align:center;margin:28px 0;">
+      <a href="https://tudominio.com/ofertas" style="background:#f59e0b;color:#fff;padding:14px 28px;text-decoration:none;border-radius:8px;font-weight:bold;display:inline-block;">Ver promoción</a>
+    </div>
+    <p style="font-size:14px;color:#6b7280;">¡No te lo pierdas!<br/><strong>{{empresa}}</strong></p>
+  </div>
+</div>`,
+      },
+    ];
+    for (const t of emailTemplates) {
+      await templateRepository.save(templateRepository.create(t));
+    }
+    console.log('✅ 3 plantillas de correo creadas (Bienvenida marcada por defecto)');
   }
 
   const customerCount = await dataSource.getRepository(Customer).count();

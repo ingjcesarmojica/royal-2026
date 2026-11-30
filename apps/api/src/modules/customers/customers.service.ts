@@ -75,7 +75,7 @@ export class CustomersService {
   async findOne(id: string): Promise<Customer> {
     const customer = await this.customersRepository.findOne({
       where: { id },
-      relations: ['owner', 'status', 'interactions', 'messages'],
+      relations: ['owner', 'status', 'interactions', 'messages', 'tags'],
     });
     if (!customer) throw new NotFoundException(`Customer with ID ${id} not found`);
     return customer;

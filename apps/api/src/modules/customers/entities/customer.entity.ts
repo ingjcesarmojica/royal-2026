@@ -6,12 +6,15 @@ import {
   UpdateDateColumn,
   ManyToOne,
   OneToMany,
+  ManyToMany,
+  JoinTable,
   JoinColumn,
 } from 'typeorm';
 import { User } from '../../users/entities/user.entity';
 import { CustomerStatus } from '../../statuses/entities/customer-status.entity';
 import { Interaction } from '../../interactions/entities/interaction.entity';
 import { Message } from '../../messages/entities/message.entity';
+import { Tag } from '../../tags/entities/tag.entity';
 import { CustomerSource } from '@royal-crm/shared';
 
 export { CustomerSource };
@@ -51,6 +54,15 @@ export class Customer {
   @Column({ type: 'jsonb', nullable: true })
   customFields: Record<string, any>;
 
+  @Column({ default: false })
+  unsubscribed: boolean;
+
+  @Column({ name: 'unsubscribe_token', nullable: true })
+  unsubscribeToken: string;
+
+  @Column({ name: 'consent_at', type: 'timestamp', nullable: true })
+  consentAt: Date;
+
   @ManyToOne(() => User, (user) => user.customers, { nullable: true })
   @JoinColumn({ name: 'owner_id' })
   owner: User;
@@ -64,6 +76,14 @@ export class Customer {
 
   @OneToMany(() => Message, (message) => message.customer)
   messages: Message[];
+
+  @ManyToMany(() => Tag)
+  @JoinTable({
+    name: 'customer_tags',
+    joinColumn: { name: 'customer_id', referencedColumnName: 'id' },
+    inverseJoinColumn: { name: 'tag_id', referencedColumnName: 'id' },
+  })
+  tags: Tag[];
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;

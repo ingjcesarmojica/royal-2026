@@ -13,8 +13,14 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { ProductsModule } from './modules/products/products.module';
 import { QuotesModule } from './modules/quotes/quotes.module';
+import { TagsModule } from './modules/tags/tags.module';
+import { SegmentsModule } from './modules/segments/segments.module';
+import { CampaignsModule } from './modules/campaigns/campaigns.module';
+import { TrackingModule } from './modules/tracking/tracking.module';
 import { DatabaseModule } from './database/database.module';
 import { InitialSchema1792611119800 } from './database/migrations/1792611119800-InitialSchema';
+import { AddIsDefaultToTemplates1792611200000 } from './database/migrations/1792611200000-AddIsDefaultToTemplates';
+import { MarketingFeatures1792611300000 } from './database/migrations/1792611300000-MarketingFeatures';
 
 @Module({
   imports: [
@@ -43,7 +49,11 @@ import { InitialSchema1792611119800 } from './database/migrations/1792611119800-
               }),
           ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
           autoLoadEntities: true,
-          migrations: [InitialSchema1792611119800],
+          migrations: [
+            InitialSchema1792611119800,
+            AddIsDefaultToTemplates1792611200000,
+            MarketingFeatures1792611300000,
+          ],
           synchronize: config.get<string>('DB_SYNCHRONIZE', 'false') === 'true',
           logging: false,
         };
@@ -62,6 +72,10 @@ import { InitialSchema1792611119800 } from './database/migrations/1792611119800-
     AuditModule,
     ProductsModule,
     QuotesModule,
+    TagsModule,
+    SegmentsModule,
+    CampaignsModule,
+    TrackingModule,
   ],
 })
 export class AppModule {}

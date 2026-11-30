@@ -3,11 +3,18 @@ import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
 import { requestJson } from './http.util';
 
+export interface EmailAttachment {
+  filename: string;
+  content: string; // base64
+  contentType?: string;
+}
+
 export interface SendEmailInput {
   to: string;
   subject: string;
   text: string;
   html?: string;
+  attachments?: EmailAttachment[];
 }
 
 @Injectable()
@@ -18,10 +25,17 @@ export class EmailService {
   constructor(private config: ConfigService) {
     const provider = this.config.get('EMAIL_PROVIDER', 'smtp');
     if (provider !== 'resend') {
+      const port = Number(this.config.get('SMTP_PORT', 1025));
+      // secure=true para SSL directo (puerto 465); false para STARTTLS (587/26) o MailHog (1025)
+      const secure = this.config.get('SMTP_SECURE', String(port === 465));
+      const user = this.config.get('SMTP_USER');
+      const pass = this.config.get('SMTP_PASS');
       this.transporter = nodemailer.createTransport({
         host: this.config.get('SMTP_HOST', 'localhost'),
-        port: Number(this.config.get('SMTP_PORT', 1025)),
-        secure: false,
+        port,
+        secure,
+        // Autenticación opcional: MailHog en dev no la requiere; HostGator/cPanel sí.
+        ...(user ? { auth: { user, pass } } : {}),
       });
     }
   }
@@ -47,6 +61,14 @@ export class EmailService {
           subject: input.subject,
           text: input.text,
           html: input.html || `<p>${input.text.replace(/\n/g, '<br/>')}</p>`,
+          ...(input.attachments && input.attachments.length
+            ? {
+                attachments: input.attachments.map((a) => ({
+                  filename: a.filename,
+                  content: a.content,
+                })),
+              }
+            : {}),
         },
       });
       if (res.status >= 400) {
@@ -66,6 +88,11 @@ export class EmailService {
       subject: input.subject,
       text: input.text,
       html: input.html || `<p>${input.text.replace(/\n/g, '<br/>')}</p>`,
+      attachments: (input.attachments || []).map((a) => ({
+        filename: a.filename,
+        content: Buffer.from(a.content, 'base64'),
+        contentType: a.contentType || 'application/octet-stream',
+      })),
     });
 
     if (this.provider === 'smtp') {

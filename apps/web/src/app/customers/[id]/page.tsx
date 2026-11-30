@@ -36,6 +36,7 @@ interface CustomerDetail {
   status?: { id: number; name: string; color: string };
   interactions: Interaction[];
   messages: any[];
+  tags?: { id: string; name: string; color: string }[];
 }
 
 interface Interaction {
@@ -59,6 +60,7 @@ export default function CustomerDetailPage() {
   const [showForm, setShowForm] = useState(false);
   const [editingNotes, setEditingNotes] = useState(false);
   const [notesValue, setNotesValue] = useState('');
+  const [allTags, setAllTags] = useState<{ id: string; name: string; color: string }[]>([]);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -67,7 +69,22 @@ export default function CustomerDetailPage() {
       return;
     }
     loadCustomer();
+    api.get('/tags').then((r) => setAllTags(r.data)).catch(() => {});
   }, [customerId]);
+
+  const toggleCustomerTag = async (tagId: string) => {
+    if (!customer) return;
+    const current = (customer.tags || []).map((t) => t.id);
+    const next = current.includes(tagId)
+      ? current.filter((x) => x !== tagId)
+      : [...current, tagId];
+    try {
+      await api.put(`/tags/customer/${customerId}`, { tagIds: next });
+      loadCustomer();
+    } catch {
+      // ignore
+    }
+  };
 
   const loadCustomer = async () => {
     try {
@@ -225,6 +242,29 @@ export default function CustomerDetailPage() {
             <div className="flex items-center gap-2 text-sm text-card-foreground">
               <Calendar className="w-4 h-4 text-muted-foreground" />
               Creado: {formatDate(customer.createdAt)}
+            </div>
+          </div>
+
+          {/* Etiquetas */}
+          <div className="mt-4 pt-4 border-t border-border">
+            <h3 className="text-sm font-medium text-muted-foreground mb-2">Etiquetas</h3>
+            <div className="flex flex-wrap gap-2">
+              {allTags.map((t) => {
+                const active = (customer.tags || []).some((x) => x.id === t.id);
+                return (
+                  <button
+                    key={t.id}
+                    onClick={() => toggleCustomerTag(t.id)}
+                    className={`px-3 py-1.5 text-xs rounded-lg border flex items-center gap-1.5 transition-colors ${
+                      active ? 'border-primary bg-primary/10 text-primary' : 'border-border text-card-foreground hover:bg-muted'
+                    }`}
+                  >
+                    <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: t.color }} />
+                    {t.name}
+                  </button>
+                );
+              })}
+              {allTags.length === 0 && <span className="text-xs text-muted-foreground">No hay etiquetas. Créalas en el menú Etiquetas.</span>}
             </div>
           </div>
 

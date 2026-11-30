@@ -13,6 +13,7 @@ import { Customer } from '../customers/entities/customer.entity';
 import { MessageTemplate } from './templates/entities/message-template.entity';
 import { WhatsAppService } from './channels/whatsapp.service';
 import { EmailService } from './channels/email.service';
+import { randomUUID } from 'crypto';
 
 @Injectable()
 export class MessagesService {
@@ -39,6 +40,26 @@ export class MessagesService {
     // Aislamiento: un vendedor solo opera sobre sus propios clientes
     if (user && user.role === 'vendedor' && (customer as any).ownerId !== user.id) {
       throw new ForbiddenException('Access denied');
+    }
+
+    // Consentimiento: no enviar email a clientes que se dieron de baja
+    if (dto.channel === MessageChannel.EMAIL && (customer as any).unsubscribed) {
+      const message = this.messagesRepository.create({
+        customerId: dto.customerId,
+        channel: dto.channel,
+        direction: dto.direction,
+        status: MessageStatus.FALLIDO,
+        payload: {
+          content: dto.payload?.content ?? dto.payload?.html ?? '',
+          error: 'El cliente se dio de baja (unsubscribe)',
+        },
+      });
+      return this.messagesRepository.save(message);
+    }
+    // Asegurar token de baja para el enlace de unsubscribe
+    if (!(customer as any).unsubscribeToken) {
+      (customer as any).unsubscribeToken = randomUUID();
+      await this.customersRepository.save(customer as any);
     }
 
     let template: MessageTemplate | null = null;
@@ -96,12 +117,19 @@ export class MessagesService {
           message.payload?.subject ||
           template?.subject ||
           `Mensaje de ${this.companyName()}`;
-        const html = message.payload?.html ? rendered : undefined;
+        const baseHtml = message.payload?.html ? rendered : undefined;
+        // Inyectar pixel de apertura, reescribir enlaces y añadir enlace de baja
+        const html = baseHtml
+          ? this.buildTrackedHtml(baseHtml, message.id, customer)
+          : undefined;
         providerResponse = await this.emailService.send({
           to: customer.email,
           subject,
           text: rendered,
           html,
+          attachments: Array.isArray(message.payload?.attachments)
+            ? message.payload.attachments
+            : undefined,
         });
       }
 
@@ -128,6 +156,43 @@ export class MessagesService {
 
   private companyName(): string {
     return process.env.APP_NAME || process.env.NEXT_PUBLIC_APP_NAME || 'Royal CRM';
+  }
+
+  private publicBaseUrl(): string {
+    return (
+      process.env.PUBLIC_API_URL ||
+      `http://localhost:${process.env.PORT || 3001}/api`
+    );
+  }
+
+  // Inyecta pixel de apertura, reescribe enlaces para tracking y añade enlace de baja
+  private buildTrackedHtml(
+    html: string,
+    messageId: string,
+    customer: Customer,
+  ): string {
+    const base = this.publicBaseUrl();
+    let out = html;
+
+    // Reescribir enlaces <a href="http..."> para medir clics
+    out = out.replace(
+      /<a\s+([^>]*?)href=["'](https?:\/\/[^"']+)["']([^>]*)>/gi,
+      (_m, pre, url, post) => {
+        const target = `${base}/tracking/click/${messageId}?url=${encodeURIComponent(url)}`;
+        return `<a ${pre}href="${target}"${post}>`;
+      },
+    );
+
+    // Pixel de apertura (1x1)
+    const pixel = `<img src="${base}/tracking/open/${messageId}" width="1" height="1" alt="" style="display:block;border:0;outline:none;text-decoration:none;height:1px;width:1px;min-height:1px;" />`;
+
+    // Enlace de baja
+    const token = (customer as any).unsubscribeToken;
+    const footer = token
+      ? `<div style="text-align:center;padding:16px;font-size:12px;color:#9ca3af;">Si no deseas recibir más correos, <a href="${base}/unsubscribe/${token}" style="color:#9ca3af;">date de baja aquí</a>.</div>`
+      : '';
+
+    return out + pixel + footer;
   }
 
   private renderTemplate(

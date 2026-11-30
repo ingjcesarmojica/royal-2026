@@ -50,6 +50,12 @@ export class Message {
   @Column({ type: 'jsonb', nullable: true })
   payload: Record<string, any>;
 
+  @Column({ name: 'opened_at', type: 'timestamp', nullable: true })
+  openedAt: Date;
+
+  @Column({ default: 0 })
+  clicks: number;
+
   @ManyToOne(() => Customer, (customer) => customer.messages)
   @JoinColumn({ name: 'customer_id' })
   customer: Customer;

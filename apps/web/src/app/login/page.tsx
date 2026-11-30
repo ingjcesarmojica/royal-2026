@@ -238,7 +238,7 @@ function LoginContent() {
           )}
 
           <p className="text-center text-xs text-muted-foreground mt-8">
-            Royal CRM 2026 v1.0.0.1 V &mdash; Sistema de gestión de clientes
+            Royal CRM 2026 v1.0.0.3 V &mdash; Sistema de gestión de clientes
           </p>
         </div>
       </div>

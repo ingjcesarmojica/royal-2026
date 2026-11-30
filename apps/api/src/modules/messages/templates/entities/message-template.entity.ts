@@ -28,4 +28,7 @@ export class MessageTemplate {
 
   @Column({ type: 'jsonb', nullable: true })
   variables: string[];
+
+  @Column({ name: 'is_default', default: false })
+  isDefault: boolean;
 }

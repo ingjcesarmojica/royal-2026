@@ -18,6 +18,9 @@ import { AuditLog } from '../modules/audit/entities/audit-log.entity';
 import { Product } from '../modules/products/entities/product.entity';
 import { Quote } from '../modules/quotes/entities/quote.entity';
 import { QuoteItem } from '../modules/quotes/entities/quote-item.entity';
+import { Tag } from '../modules/tags/entities/tag.entity';
+import { Segment } from '../modules/segments/entities/segment.entity';
+import { Campaign } from '../modules/campaigns/entities/campaign.entity';
 
 const url = process.env.DATABASE_URL;
 const useSsl =
@@ -48,6 +51,9 @@ export default new DataSource({
     Product,
     Quote,
     QuoteItem,
+    Tag,
+    Segment,
+    Campaign,
   ],
   migrations: ['src/database/migrations/*.ts'],
   synchronize: false,

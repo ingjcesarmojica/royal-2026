@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { TemplatesService } from './templates.service';
 import { CreateTemplateDto } from './dto/create-template.dto';
@@ -43,5 +43,11 @@ export class TemplatesController {
   async remove(@Param('id') id: number) {
     await this.templatesService.remove(id);
     return { message: 'Template deleted' };
+  }
+
+  @Patch(':id/default')
+  @ApiOperation({ summary: 'Mark a template as the default for its channel' })
+  async setDefault(@Param('id') id: number) {
+    return this.templatesService.setDefault(id);
   }
 }

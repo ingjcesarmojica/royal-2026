@@ -14,12 +14,16 @@ export class TemplatesService {
 
   async create(dto: CreateTemplateDto): Promise<MessageTemplate> {
     const template = this.templatesRepository.create(dto);
-    return this.templatesRepository.save(template);
+    const saved = await this.templatesRepository.save(template);
+    if (dto.isDefault) {
+      await this.unsetOtherDefaults(saved.channel, saved.id);
+    }
+    return saved;
   }
 
   async findAll(channel?: TemplateChannel): Promise<MessageTemplate[]> {
     const where = channel ? { channel } : {};
-    return this.templatesRepository.find({ where, order: { name: 'ASC' } });
+    return this.templatesRepository.find({ where, order: { isDefault: 'DESC', name: 'ASC' } });
   }
 
   async findOne(id: number): Promise<MessageTemplate> {
@@ -31,11 +35,36 @@ export class TemplatesService {
   async update(id: number, dto: UpdateTemplateDto): Promise<MessageTemplate> {
     const template = await this.findOne(id);
     Object.assign(template, dto);
-    return this.templatesRepository.save(template);
+    const saved = await this.templatesRepository.save(template);
+    if (dto.isDefault) {
+      await this.unsetOtherDefaults(saved.channel, saved.id);
+    }
+    return saved;
+  }
+
+  async setDefault(id: number): Promise<MessageTemplate> {
+    const template = await this.findOne(id);
+    template.isDefault = true;
+    const saved = await this.templatesRepository.save(template);
+    await this.unsetOtherDefaults(saved.channel, saved.id);
+    return saved;
   }
 
   async remove(id: number): Promise<void> {
     const template = await this.findOne(id);
     await this.templatesRepository.remove(template);
+  }
+
+  // Deja solo una plantilla predeterminada por canal
+  private async unsetOtherDefaults(
+    channel: TemplateChannel,
+    keepId: number,
+  ): Promise<void> {
+    await this.templatesRepository
+      .createQueryBuilder()
+      .update(MessageTemplate)
+      .set({ isDefault: false })
+      .where('channel = :channel AND id != :keepId', { channel, keepId })
+      .execute();
   }
 }

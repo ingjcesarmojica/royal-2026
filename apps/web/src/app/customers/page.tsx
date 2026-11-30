@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import Sidebar from '@/components/layout/sidebar';
@@ -21,6 +21,7 @@ import {
   Trash2,
   MessageCircle,
   Send,
+  FileText,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -67,7 +68,24 @@ export default function CustomersPage() {
   const [contactModal, setContactModal] = useState<{ customer: Customer; channel: 'whatsapp' | 'email' } | null>(null);
   const [contactMessage, setContactMessage] = useState('');
   const [contactSubject, setContactSubject] = useState('');
+  const [contactIsHtml, setContactIsHtml] = useState(false);
+  const [contactInitialHtml, setContactInitialHtml] = useState('');
   const [sendingMessage, setSendingMessage] = useState(false);
+  const contactBodyRef = useRef<HTMLDivElement>(null);
+  const [contactTemplates, setContactTemplates] = useState<any[]>([]);
+  const [contactSelectedTemplate, setContactSelectedTemplate] = useState('');
+  const [contactQuotes, setContactQuotes] = useState<any[]>([]);
+  const [contactSelectedQuote, setContactSelectedQuote] = useState('');
+  const [contactAttachments, setContactAttachments] = useState<
+    { filename: string; content: string; contentType: string }[]
+  >([]);
+  const [attaching, setAttaching] = useState(false);
+
+  useEffect(() => {
+    if (contactModal && contactIsHtml && contactBodyRef.current) {
+      contactBodyRef.current.innerHTML = contactInitialHtml;
+    }
+  }, [contactModal, contactIsHtml, contactInitialHtml]);
   const [editForm, setEditForm] = useState({
     fullName: '', company: '', email: '', phone: '', notes: '', statusId: '', ownerId: '',
   });
@@ -208,20 +226,171 @@ export default function CustomersPage() {
     }
   };
 
-  const openContact = (customer: Customer, channel: 'whatsapp' | 'email') => {
+  const openContact = async (customer: Customer, channel: 'whatsapp' | 'email') => {
     setMenuOpenId(null);
     setContactMessage('');
     setContactSubject('');
+    setContactIsHtml(false);
+    setContactInitialHtml('');
+    setContactAttachments([]);
+    setContactSelectedQuote('');
+    setContactSelectedTemplate('');
+    setContactTemplates([]);
+    setContactQuotes([]);
     setContactModal({ customer, channel });
+    if (channel === 'email') {
+      try {
+        const [tplRes, qRes] = await Promise.all([
+          api.get('/templates', { params: { channel: 'email' } }),
+          api.get('/quotes', { params: { customerId: customer.id } }),
+        ]);
+        const list: any[] = tplRes.data || [];
+        setContactTemplates(list);
+        setContactQuotes(qRes.data || []);
+        const def = list.find((t) => t.isDefault) || list[0] || null;
+        if (def) applyTemplate(def, customer);
+      } catch {
+        setContactIsHtml(true);
+        setContactInitialHtml('');
+      }
+    }
+  };
+
+  const applyTemplate = (def: any, customer: Customer) => {
+    const body = renderVars(def.body || '', customer);
+    setContactSelectedTemplate(String(def.id));
+    setContactSubject(renderVars(def.subject || '', customer));
+    setContactIsHtml(true);
+    setContactInitialHtml(body);
+    if (contactBodyRef.current) contactBodyRef.current.innerHTML = body;
+  };
+
+  const onSelectTemplate = (id: string) => {
+    const def = contactTemplates.find((t) => String(t.id) === id);
+    if (def && contactModal) applyTemplate(def, contactModal.customer);
+  };
+
+  const renderVars = (content: string, customer: Customer): string => {
+    const vars: Record<string, string> = {
+      nombre: customer.fullName,
+      fullName: customer.fullName,
+      empresa: customer.company || '',
+      company: customer.company || '',
+      email: customer.email || '',
+    };
+    return content.replace(/\{\{\s*([\w]+)\s*\}\}/g, (_m, key: string) => vars[key] ?? '');
+  };
+  const buildQuoteHtml = (quote: any, customer: Customer): string => {
+    const items = quote.items || [];
+    const rows = items
+      .map(
+        (it: any) =>
+          `<tr><td style="padding:8px;border-bottom:1px solid #eee;">${it.product?.name || it.name || 'Producto'}</td><td style="padding:8px;text-align:center;border-bottom:1px solid #eee;">${it.quantity}</td><td style="padding:8px;text-align:right;border-bottom:1px solid #eee;">$${Number(it.unitPrice).toLocaleString()}</td><td style="padding:8px;text-align:right;border-bottom:1px solid #eee;">$${Number(it.subtotal).toLocaleString()}</td></tr>`,
+      )
+      .join('');
+    return `<div style="font-family:Arial,sans-serif;padding:32px;color:#111;max-width:700px;">
+      <h1 style="color:#7c3aed;margin:0 0 4px;">${quote.title || 'Cotización'}</h1>
+      <p style="color:#666;margin:0 0 20px;">Cliente: <strong>${customer.fullName}</strong>${customer.company ? ' · ' + customer.company : ''}</p>
+      <table style="width:100%;border-collapse:collapse;font-size:14px;">
+        <thead><tr style="background:#f5f3ff;"><th style="padding:8px;text-align:left;">Producto</th><th style="padding:8px;">Cant.</th><th style="padding:8px;text-align:right;">Precio</th><th style="padding:8px;text-align:right;">Subtotal</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div style="text-align:right;margin-top:20px;font-size:16px;">
+        <p>Subtotal: <strong>$${Number(quote.subtotal || 0).toLocaleString()}</strong></p>
+        <p style="font-size:20px;color:#7c3aed;">Total: <strong>$${Number(quote.total || 0).toLocaleString()}</strong></p>
+      </div>
+      ${quote.notes ? `<p style="color:#666;margin-top:20px;font-size:13px;">${quote.notes}</p>` : ''}
+    </div>`;
+  };
+
+  const generateQuotePdfBase64 = async (quote: any, customer: Customer): Promise<string> => {
+    const html2canvas = (await import('html2canvas')).default;
+    const { jsPDF } = await import('jspdf');
+    const container = document.createElement('div');
+    container.style.position = 'fixed';
+    container.style.left = '-9999px';
+    container.style.top = '0';
+    container.style.background = '#ffffff';
+    container.innerHTML = buildQuoteHtml(quote, customer);
+    document.body.appendChild(container);
+    try {
+      const canvas = await html2canvas(container, { scale: 2, backgroundColor: '#ffffff' });
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const imgW = pageW;
+      const imgH = (canvas.height * imgW) / canvas.width;
+      let heightLeft = imgH;
+      let position = 0;
+      pdf.addImage(imgData, 'PNG', 0, position, imgW, imgH);
+      heightLeft -= pageH;
+      while (heightLeft > 0) {
+        position = heightLeft - imgH;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', 0, position, imgW, imgH);
+        heightLeft -= pageH;
+      }
+      return pdf.output('datauristring').split(',')[1];
+    } finally {
+      document.body.removeChild(container);
+    }
+  };
+
+  const attachQuote = async () => {
+    if (!contactSelectedQuote || !contactModal) return;
+    const quote = contactQuotes.find((q) => String(q.id) === contactSelectedQuote);
+    if (!quote) return;
+    setAttaching(true);
+    try {
+      const content = await generateQuotePdfBase64(quote, contactModal.customer);
+      setContactAttachments((prev) => [
+        ...prev,
+        { filename: `Cotizacion_${quote.title || quote.id}.pdf`, content, contentType: 'application/pdf' },
+      ]);
+      toast.success('Cotización adjuntada');
+    } catch (e: any) {
+      toast.error('No se pudo generar el PDF: ' + (e?.message || 'error'));
+    } finally {
+      setAttaching(false);
+    }
+  };
+
+  const handleFileAttach = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files) return;
+    Array.from(files).forEach((file) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const base64 = String(reader.result).split(',')[1];
+        setContactAttachments((prev) => [
+          ...prev,
+          { filename: file.name, content: base64, contentType: file.type || 'application/octet-stream' },
+        ]);
+      };
+      reader.readAsDataURL(file);
+    });
+    e.target.value = '';
   };
 
   const handleSendMessage = async () => {
-    if (!contactModal || !contactMessage.trim() || sendingMessage) return;
+    if (!contactModal || sendingMessage) return;
     const { customer, channel } = contactModal;
+    // En email con editor gráfico, leer el HTML renderizado del contenteditable
+    const body =
+      channel === 'email' && contactBodyRef.current
+        ? contactBodyRef.current.innerHTML.trim()
+        : contactMessage.trim();
+    if (!body) return;
     setSendingMessage(true);
     try {
-      const payload: Record<string, any> = { content: contactMessage };
+      const payload: Record<string, any> = { content: body };
       if (channel === 'email' && contactSubject.trim()) payload.subject = contactSubject;
+      if (channel === 'email' && contactIsHtml) payload.html = true;
+      if (channel === 'email' && contactAttachments.length)
+        payload.attachments = contactAttachments;
+      if (channel === 'email' && contactSelectedTemplate)
+        payload.templateId = Number(contactSelectedTemplate);
 
       const res = await api.post('/messages', {
         customerId: customer.id,
@@ -766,6 +935,23 @@ export default function CustomersPage() {
                 </button>
               </div>
               <form onSubmit={(e) => { e.preventDefault(); handleSendMessage(); }} className="p-6 space-y-4">
+                {contactModal.channel === 'email' && contactTemplates.length > 0 && (
+                  <div>
+                    <label className="block text-sm font-medium text-card-foreground mb-1.5">Plantilla</label>
+                    <select
+                      value={contactSelectedTemplate}
+                      onChange={(e) => onSelectTemplate(e.target.value)}
+                      className="w-full px-4 py-3 bg-background border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
+                    >
+                      {contactTemplates.map((t) => (
+                        <option key={t.id} value={String(t.id)}>
+                          {t.name}
+                          {t.isDefault ? ' ★' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 {contactModal.channel === 'email' && (
                   <div>
                     <label className="block text-sm font-medium text-card-foreground mb-1.5">Asunto</label>
@@ -778,17 +964,86 @@ export default function CustomersPage() {
                     />
                   </div>
                 )}
-                <div>
-                  <label className="block text-sm font-medium text-card-foreground mb-1.5">Mensaje *</label>
-                  <textarea
-                    placeholder="Escribe tu mensaje..."
-                    value={contactMessage}
-                    onChange={(e) => setContactMessage(e.target.value)}
-                    className="w-full px-4 py-3 bg-background border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all resize-none"
-                    rows={4}
-                    required
-                  />
-                </div>
+                {contactModal.channel === 'email' ? (
+                  <div>
+                    <label className="block text-sm font-medium text-card-foreground mb-1.5">
+                      Mensaje (puedes editar directamente sobre el diseño) *
+                    </label>
+                    <div
+                      ref={contactBodyRef}
+                      contentEditable
+                      suppressContentEditableWarning
+                      className="w-full min-h-[220px] max-h-[50vh] overflow-y-auto px-4 py-3 bg-background border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all text-card-foreground"
+                      style={{ outline: 'none' }}
+                    />
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block text-sm font-medium text-card-foreground mb-1.5">Mensaje *</label>
+                    <textarea
+                      placeholder="Escribe tu mensaje..."
+                      value={contactMessage}
+                      onChange={(e) => setContactMessage(e.target.value)}
+                      className="w-full px-4 py-3 bg-background border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all resize-none"
+                      rows={4}
+                      required
+                    />
+                  </div>
+                )}
+                {contactModal.channel === 'email' && (
+                  <div className="space-y-2 pt-2 border-t border-border">
+                    <label className="block text-sm font-medium text-card-foreground">Adjuntos</label>
+                    {contactQuotes.length > 0 && (
+                      <div className="flex items-center gap-2">
+                        <select
+                          value={contactSelectedQuote}
+                          onChange={(e) => setContactSelectedQuote(e.target.value)}
+                          className="flex-1 px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                        >
+                          <option value="">Seleccionar cotización...</option>
+                          {contactQuotes.map((q) => (
+                            <option key={q.id} value={String(q.id)}>
+                              {q.title || 'Cotización'} · ${Number(q.total || 0).toLocaleString()}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={attachQuote}
+                          disabled={!contactSelectedQuote || attaching}
+                          className="px-3 py-2 text-sm bg-primary text-white rounded-xl disabled:opacity-50 inline-flex items-center gap-1.5"
+                        >
+                          {attaching ? (
+                            <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                          ) : (
+                            <FileText className="w-4 h-4" />
+                          )}
+                          Adjuntar PDF
+                        </button>
+                      </div>
+                    )}
+                    <label className="inline-flex items-center gap-2 px-3 py-2 text-sm border border-border rounded-xl hover:bg-muted cursor-pointer">
+                      <Plus className="w-4 h-4" /> Subir archivo
+                      <input type="file" multiple onChange={handleFileAttach} className="hidden" />
+                    </label>
+                    {contactAttachments.length > 0 && (
+                      <ul className="space-y-1">
+                        {contactAttachments.map((a, i) => (
+                          <li key={i} className="flex items-center justify-between px-3 py-1.5 bg-muted rounded-lg text-sm">
+                            <span className="truncate text-card-foreground">{a.filename}</span>
+                            <button
+                              type="button"
+                              onClick={() => setContactAttachments((prev) => prev.filter((_, idx) => idx !== i))}
+                              className="p-1 rounded hover:bg-card text-red-500"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
                 <div className="flex justify-end gap-3 pt-4">
                   <button
                     type="button"
@@ -800,7 +1055,7 @@ export default function CustomersPage() {
                   </button>
                   <button
                     type="submit"
-                    disabled={!contactMessage.trim() || sendingMessage}
+                    disabled={sendingMessage}
                     className="px-5 py-2.5 text-sm font-medium gradient-primary text-white rounded-xl hover:shadow-royal transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2"
                   >
                     {sendingMessage ? (

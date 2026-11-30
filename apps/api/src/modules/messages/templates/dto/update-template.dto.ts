@@ -1,7 +1,13 @@
-import { IsString, IsOptional, IsArray } from 'class-validator';
+import { IsString, IsOptional, IsArray, IsBoolean, IsEnum } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { TemplateChannel } from '../entities/message-template.entity';
 
 export class UpdateTemplateDto {
+  @ApiProperty({ required: false, enum: TemplateChannel })
+  @IsEnum(TemplateChannel)
+  @IsOptional()
+  channel?: TemplateChannel;
+
   @ApiProperty({ required: false })
   @IsString()
   @IsOptional()
@@ -21,4 +27,9 @@ export class UpdateTemplateDto {
   @IsArray()
   @IsOptional()
   variables?: string[];
+
+  @ApiProperty({ required: false })
+  @IsBoolean()
+  @IsOptional()
+  isDefault?: boolean;
 }
