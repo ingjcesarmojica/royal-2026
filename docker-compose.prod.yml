@@ -44,6 +44,13 @@ services:
       FRONTEND_URL: ${FRONTEND_URL}
       REDIS_HOST: redis
       DB_SSL: "false"
+      # Aplica las migraciones pendientes al arrancar (crea las tablas si no existen)
+      DB_AUTO_MIGRATE: "true"
+      # Crea datos iniciales (admin, estados, plantillas) la primera vez.
+      # Poner en "false" después del primer arranque exitoso.
+      SEED_ON_BOOT: "true"
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@royalcrm.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
     ports:
       - "3002:3001"
 
