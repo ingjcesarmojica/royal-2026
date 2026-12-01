@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   postgres:
     image: postgres:16-alpine
@@ -12,7 +10,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U royal_crm_user -d royal_crm']
+      test: ["CMD-SHELL", "pg_isready -U royal_crm_user -d royal_crm"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -45,8 +43,9 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       FRONTEND_URL: ${FRONTEND_URL}
       REDIS_HOST: redis
+      DB_SSL: "false"
     ports:
-      - "3001:3001"
+      - "3002:3001"
 
   web:
     build:
@@ -62,7 +61,7 @@ services:
       NODE_ENV: production
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
     ports:
-      - "3000:3000"
+      - "3003:3000"
 
 volumes:
   postgres_data:

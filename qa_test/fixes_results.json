@@ -1,0 +1,67 @@
+[
+  {
+    "id": "LOG-03",
+    "result": "RESUELTO",
+    "ev": "msg incorrecta=\"Credenciales inválidas\" vs inexistente=\"Credenciales inválidas\""
+  },
+  {
+    "id": "LOG-10",
+    "result": "RESUELTO",
+    "ev": "register sin token=401 (401); con admin pidió admin -> role=vendedor"
+  },
+  {
+    "id": "CLI-01",
+    "result": "RESUELTO",
+    "ev": "nuevo cliente statusId=1"
+  },
+  {
+    "id": "PIP-02",
+    "result": "RESUELTO",
+    "ev": "aparece en \"Por contactar\""
+  },
+  {
+    "id": "CLI-03",
+    "result": "RESUELTO",
+    "ev": "nombre vacío=400; teléfono letras=400"
+  },
+  {
+    "id": "CLI-04",
+    "result": "RESUELTO",
+    "ev": "primero=201, duplicado=409 (409)"
+  },
+  {
+    "id": "CLI-09",
+    "result": "RESUELTO",
+    "ev": "eliminar cliente con cotización=409 msg=\"No se puede eliminar el cliente porque tiene 1 cotización(es) asociadas\""
+  },
+  {
+    "id": "PRO-08",
+    "result": "RESUELTO",
+    "ev": "eliminar producto usado=409 msg=\"No se puede eliminar el producto porque está en 1 ítem(s) de cotización\""
+  },
+  {
+    "id": "USR-03",
+    "result": "RESUELTO",
+    "ev": "primero=201, duplicado=409 (409)"
+  },
+  {
+    "id": "USR-07",
+    "result": "RESUELTO",
+    "ev": "login usuario desactivado=401 (401)"
+  },
+  {
+    "id": "USR-09",
+    "result": "RESUELTO",
+    "ev": "desactivar único admin=400 msg=\"No se puede desactivar al único administrador\""
+  },
+  {
+    "id": "IMP-04",
+    "result": "RESUELTO",
+    "ev": "import duplicado: success=1 errors=1"
+  },
+  {
+    "id": "IMP-09",
+    "result": "RESUELTO",
+    "ev": "importado statusId=1"
+  }
+]

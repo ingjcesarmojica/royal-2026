@@ -1,0 +1,515 @@
+﻿### INF-01
+  PASOS: 1. Ejecutar sudo reboot.
+2. Esperar 5 min sin tocar nada.
+3. Ejecutar docker ps y free -h.
+  ESPERADO: Todos los contenedores en Up (ruleta, abogados, crm-api, crm-web, postgres, redis) y el swap activo. Las 3 URLs públicas cargan solas.
+### INF-02
+  PASOS: 1. Tras el reinicio ejecutar swapon --show.
+  ESPERADO: El swapfile de 4 GB aparece activo sin intervención manual.
+### INF-03
+  PASOS: 1. docker inspect --format "{{.HostConfig.RestartPolicy.Name}}" ruleta tusabogados.
+  ESPERADO: Ambos muestran always (o unless-stopped).
+### INF-04
+  PASOS: 1. Tras el reinicio: systemctl status cloudflared.
+2. Abrir las 3 URLs desde un celular con datos móviles.
+  ESPERADO: Servicio active (running). Las 3 URLs responden desde fuera de la red local.
+### INF-05
+  PASOS: 1. Ejecutar pg_dump | gzip a ~/backups.
+2. ls -lh ~/backups.
+  ESPERADO: Archivo .sql.gz con tamaño mayor a 0.
+### INF-06
+  PASOS: 1. Crear base temporal: createdb restore_test.
+2. Restaurar el backup en esa base.
+3. Contar filas de customers, quotes y products.
+4. Borrar la base temporal.
+  ESPERADO: La restauración termina sin errores y las cantidades coinciden con producción.
+### INF-07
+  PASOS: 1. Revisar crontab -l.
+2. Al día siguiente confirmar que se generó el archivo.
+  ESPERADO: Hay un backup nuevo por día. Se define cuántos días se conservan.
+### INF-08
+  PASOS: 1. curl -i -X POST https://crm.enremoto.online/api/auth/login con email inválido.
+2. curl -I de un chunk /_next/static/chunks/app/dashboard/page-*.js.
+  ESPERADO: Login devuelve 400 en JSON (NestJS). El chunk devuelve 200 application/javascript, sin x-powered-by: Express.
+### INF-09
+  PASOS: 1. docker ps (columna STATUS).
+2. docker logs --tail 100 royal-crm-api y royal-crm-web.
+  ESPERADO: Ningún contenedor en Restarting ni con reinicios recientes. Sin errores ERROR ni excepciones repetidas.
+### INF-10
+  PASOS: 1. Durante el uso ejecutar free -h y docker stats --no-stream.
+  ESPERADO: RAM disponible suficiente, swap casi sin uso, CPU sin picos sostenidos al 100 %.
+### INF-11
+  PASOS: 1. Abrir http://crm.enremoto.online (sin https).
+2. Revisar el candado.
+  ESPERADO: Redirige a HTTPS y el certificado es válido.
+### INF-12
+  PASOS: 1. curl -I https://crm.enremoto.online/.env y /.git/config.
+2. Revisar que JWT_SECRET y DB_PASSWORD no sean valores de ejemplo.
+3. Confirmar que .env no está dentro de la imagen (docker run --rm --entrypoint sh crm-api -c "ls -a /app").
+  ESPERADO: Los archivos sensibles devuelven 404. Los secretos son largos y únicos. No hay .env dentro de la imagen.
+### INF-13
+  PASOS: 1. Probar conexión a los puertos 5432 (Postgres) y 6379 (Redis) del servidor desde otro equipo.
+  ESPERADO: Postgres y Redis NO son accesibles desde fuera del servidor.
+### INF-14
+  PASOS: 1. docker compose ... up -d --force-recreate api.
+2. Recargar Configuración y Productos.
+  ESPERADO: El logo y las imágenes subidas siguen visibles. Si desaparecen, falta un volumen para la carpeta de archivos subidos (hoy solo hay volúmenes de postgres y redis).
+### INF-15
+  PASOS: 1. docker compose ... up -d --force-recreate postgres api web.
+2. Revisar clientes, cotizaciones y usuarios.
+  ESPERADO: Todos los datos siguen presentes tras recrear los contenedores.
+### INF-16
+  PASOS: 1. grep -i -E "smtp|mail" .env docker-compose.prod.yml.
+  ESPERADO: El host SMTP es un servicio real (no mailhog ni localhost) y las credenciales están definidas.
+### LOG-01
+  PASOS: 1. Abrir la URL.
+2. Ingresar correo y contraseña correctos.
+3. Presionar Iniciar Sesión.
+  ESPERADO: Entra al Dashboard y se ve el nombre y rol abajo en el menú.
+### LOG-02
+  PASOS: 1. Correo correcto con contraseña equivocada.
+  ESPERADO: No entra. Mensaje de error claro, sin pantalla en blanco.
+### LOG-03
+  PASOS: 1. Correo que no existe con cualquier contraseña.
+  ESPERADO: Mensaje de error genérico, igual al de contraseña incorrecta (no revela si el correo existe).
+### LOG-04
+  PASOS: 1. Dejar campos vacíos.
+2. Escribir "abc" como correo.
+  ESPERADO: El formulario valida y no envía datos inválidos.
+### LOG-05
+  PASOS: 1. Escribir contraseña y presionar el icono del ojo.
+  ESPERADO: Alterna entre mostrar y ocultar la contraseña.
+### LOG-06
+  PASOS: 1. Presionar el icono de salida del menú.
+2. Presionar el botón Atrás del navegador.
+  ESPERADO: Vuelve al login. Atrás no muestra datos ni permite operar.
+### LOG-07
+  PASOS: 1. Abrir /dashboard, /customers, /users directamente.
+  ESPERADO: Redirige al login en todos los casos.
+### LOG-08
+  PASOS: 1. Recargar con F5.
+2. Cerrar la pestaña y abrirla de nuevo.
+  ESPERADO: La sesión se mantiene mientras el token sea válido.
+### LOG-09
+  PASOS: 1. Dejar la sesión abierta sin uso por 1 hora o más.
+2. Intentar una acción.
+  ESPERADO: Si el token venció, redirige al login sin pantalla rota ni datos perdidos silenciosamente.
+### LOG-10
+  PASOS: 1. curl -i -X POST https://crm.enremoto.online/api/auth/register con email, password y fullName nuevos.
+  ESPERADO: Debe responder 401/403. Si responde 201, cualquiera en internet puede crear cuentas: cerrar antes de entregar (y borrar el usuario creado).
+### LOG-11
+  PASOS: 1. Cambiar la contraseña del admin por una fuerte.
+2. Revisar Usuarios: no existen usuarios demo ni de prueba.
+  ESPERADO: Solo existen cuentas reales y la contraseña inicial ya no sirve.
+### LOG-12
+  PASOS: 1. Abrir el login en ventana privada.
+  ESPERADO: Los campos aparecen vacíos (sin correo ni contraseña precargados).
+### LOG-13
+  PASOS: 1. Intentar 10 contraseñas incorrectas seguidas.
+  ESPERADO: Anotar si hay bloqueo temporal o límite. No es requisito de la v1.0, pero se documenta para la v1.1.
+### NAV-01
+  PASOS: 1. Entrar a cada módulo del menú: Dashboard, Clientes, Pipeline, Productos, Cotizaciones, Mensajes, Usuarios, Importar CSV, Configuración.
+  ESPERADO: Los 9 módulos cargan sin cuadros grises permanentes ni errores.
+### NAV-02
+  PASOS: 1. En cada módulo presionar F5.
+  ESPERADO: La pantalla recarga en la misma ruta (sin 404).
+### NAV-03
+  PASOS: 1. Presionar la flecha «‹» del menú varias veces.
+  ESPERADO: El menú se contrae y se expande sin romper el diseño.
+### NAV-04
+  PASOS: 1. Activar Modo oscuro.
+2. Recorrer los módulos.
+3. Recargar.
+  ESPERADO: Todo se lee bien (texto, tablas, formularios) y el modo se conserva al recargar.
+### NAV-05
+  PASOS: 1. Recorrer todos los módulos.
+  ESPERADO: Sin errores en rojo (el 404 de favicon.ico es cosmético y se acepta).
+### NAV-06
+  PASOS: 1. Repetir el flujo básico en Chrome, Firefox, Edge y Brave (con Shields activos).
+  ESPERADO: Funciona igual en los 4. Si Brave bloquea algo, documentarlo en el manual.
+### NAV-07
+  PASOS: 1. Iniciar sesión.
+2. Visitar Clientes, Pipeline, Cotizaciones y Mensajes.
+  ESPERADO: Menú accesible, tablas y formularios utilizables, sin desbordes horizontales graves.
+### DAS-01
+  PASOS: 1. Abrir el Dashboard.
+  ESPERADO: Ceros, N/A y mensajes «Sin datos». Sin errores.
+### DAS-02
+  PASOS: 1. Abrir el Dashboard.
+  ESPERADO: Total Clientes = 4.
+### DAS-03
+  PASOS: 1. Actualizar el Dashboard.
+  ESPERADO: Conversión = 25 %. Confirmar con el dueño la fórmula (ganados sobre total).
+### DAS-04
+  PASOS: 1. Sumar a mano los valores y compararlos con Valor del Pipeline y Ticket Promedio.
+  ESPERADO: Las cifras coinciden con el cálculo manual (aclarar con el negocio qué estados cuentan).
+### DAS-05
+  PASOS: 1. Cambiar el selector «Todo» por los demás periodos.
+  ESPERADO: Las cifras se recalculan sin error.
+### DAS-06
+  PASOS: 1. Presionar el botón de actualizar tras crear un cliente en otra pestaña.
+  ESPERADO: Las cifras se actualizan sin recargar la página.
+### DAS-07
+  PASOS: 1. Ver el cuadro Pipeline de Ventas.
+  ESPERADO: Refleja la cantidad por etapa, igual que el tablero.
+### DAS-08
+  PASOS: 1. Ver el cuadro Actividad del Equipo.
+  ESPERADO: Muestra los últimos movimientos con usuario y hora correcta (zona Bogotá).
+### DAS-09
+  PASOS: 1. Revisar el contador Email.
+  ESPERADO: Aumenta en 1.
+### CLI-01
+  PASOS: 1. Clientes > + Nuevo Cliente.
+2. Completar todos los campos y guardar.
+  ESPERADO: El cliente aparece en el listado y en la columna «Por contactar» del Pipeline.
+### CLI-02
+  PASOS: 1. Guardar solo con los campos obligatorios.
+  ESPERADO: Se guarda; el sistema indica claramente cuáles son obligatorios.
+### CLI-03
+  PASOS: 1. Intentar guardar con correo inválido, nombre vacío y teléfono con letras.
+  ESPERADO: Rechaza cada caso con mensaje claro y no crea el registro.
+### CLI-04
+  PASOS: 1. Crear otro cliente con el mismo correo.
+  ESPERADO: Comportamiento definido: bloquea o avisa. Anotar cuál es.
+### CLI-05
+  PASOS: 1. Crear un cliente con tildes, ñ, apóstrofe y emoji en nombre y notas.
+  ESPERADO: Se guarda y se muestra igual en listado, edición y mensajes.
+### CLI-06
+  PASOS: 1. Editar teléfono y empresa.
+2. Guardar y recargar.
+  ESPERADO: Los cambios persisten.
+### CLI-07
+  PASOS: 1. Cambiar el estado desde la edición.
+2. Abrir el Pipeline.
+  ESPERADO: La tarjeta aparece en la columna nueva.
+### CLI-08
+  PASOS: 1. Eliminar el cliente y confirmar.
+  ESPERADO: Pide confirmación y desaparece de Clientes, Pipeline y Mensajes.
+### CLI-09
+  PASOS: 1. Intentar eliminarlo.
+  ESPERADO: Mensaje claro, o se elimina de forma coherente. No debe aparecer un error genérico ni pantalla rota (la base no tiene borrado en cascada para cotizaciones).
+### CLI-10
+  PASOS: 1. Buscar por nombre, empresa y correo.
+2. Buscar algo inexistente.
+  ESPERADO: Filtra correctamente y muestra «No se encontraron clientes» cuando no hay coincidencias.
+### CLI-11
+  PASOS: 1. Usar el botón Filtrar.
+  ESPERADO: Filtra por los criterios ofrecidos y se puede limpiar.
+### CLI-12
+  PASOS: 1. Revisar la columna Vendedor.
+  ESPERADO: Muestra al usuario que lo creó o al asignado.
+### CLI-13
+  PASOS: 1. Abrir Clientes y buscar.
+  ESPERADO: Carga en menos de 3 s y usa paginación o scroll fluido.
+### PIP-01
+  PASOS: 1. Abrir el Pipeline.
+  ESPERADO: Seis columnas: Por contactar, Contactado, En seguimiento, En negociación, Ganado, Perdido, con sus colores.
+### PIP-02
+  PASOS: 1. Crear un cliente y abrir el Pipeline.
+  ESPERADO: Aparece en «Por contactar».
+### PIP-03
+  PASOS: 1. Arrastrarlo a otra columna.
+2. Recargar con Ctrl+Shift+R.
+  ESPERADO: Queda en la nueva columna.
+### PIP-04
+  PASOS: 1. Recorrer todas las etapas hasta Ganado.
+2. Repetir otro cliente hasta Perdido.
+3. Revisar la columna Estado en Clientes.
+  ESPERADO: Estado en Clientes siempre coincide con la columna del tablero.
+### PIP-05
+  PASOS: 1. Cambiar su estado desde Clientes.
+2. Abrir el Pipeline.
+  ESPERADO: El tablero lo muestra en la etapa nueva.
+### PIP-06
+  PASOS: 1. Soltar una tarjeta en su misma columna y fuera del tablero.
+  ESPERADO: No se rompe nada ni se pierde la tarjeta.
+### PIP-07
+  PASOS: 1. Usuario A mueve una tarjeta.
+2. Usuario B recarga.
+  ESPERADO: B ve el cambio. Anotar si se actualiza sin recargar.
+### PIP-08
+  PASOS: 1. Abrir el Pipeline y arrastrar tarjetas.
+  ESPERADO: Scroll y arrastre fluidos.
+### PIP-09
+  PASOS: 1. Arrastrar una tarjeta con el dedo.
+  ESPERADO: El arrastre funciona en pantalla táctil, o se documenta que no (para el manual).
+### PIP-10
+  PASOS: 1. Abrir el Dashboard.
+  ESPERADO: La conversión se actualiza.
+### PRO-01
+  PASOS: 1. Abrir Productos.
+  ESPERADO: Las 7 tarjetas con imagen, categoría, modelo, características y precio.
+### PRO-02
+  PASOS: 1. Buscar por nombre.
+2. Buscar algo inexistente.
+  ESPERADO: Filtra y muestra estado vacío cuando no hay coincidencias.
+### PRO-03
+  PASOS: 1. Usar «Todas las categorías» con cada opción.
+  ESPERADO: Muestra solo los productos de la categoría.
+### PRO-04
+  PASOS: 1. + Nuevo Producto.
+2. Completar datos, subir imagen y guardar.
+  ESPERADO: El producto aparece con su imagen y precio.
+### PRO-05
+  PASOS: 1. Probar precio vacío, negativo y con letras.
+2. Subir una imagen muy grande y un archivo que no es imagen.
+  ESPERADO: Rechaza con mensajes claros.
+### PRO-06
+  PASOS: 1. Editar el precio y guardar.
+2. Revisar el catálogo y una cotización nueva.
+  ESPERADO: El nuevo precio aparece en el catálogo y en cotizaciones nuevas. Anotar qué pasa con las cotizaciones ya creadas.
+### PRO-07
+  PASOS: 1. Eliminarlo y confirmar.
+  ESPERADO: Pide confirmación y desaparece.
+### PRO-08
+  PASOS: 1. Intentar eliminarlo.
+  ESPERADO: Mensaje claro o bloqueo. No debe aparecer un error genérico.
+### PRO-09
+  PASOS: 1. Revisar el símbolo y formato en catálogo, cotización y documento enviado.
+  ESPERADO: Confirmar con el negocio si es COP u otra moneda; debe verse igual en todas partes.
+### PRO-10
+  PASOS: 1. Revisar la alineación de precios entre tarjetas.
+  ESPERADO: Precios alineados abajo (ajuste cosmético).
+### COT-01
+  PASOS: 1. + Nueva Cotización.
+2. Elegir cliente, título y 1 producto.
+3. Guardar.
+  ESPERADO: Se crea en estado Borrador y aparece en la lista.
+### COT-02
+  PASOS: 1. Crear con 3 productos y cantidades mayores a 1.
+2. Verificar subtotal y total con calculadora.
+  ESPERADO: Los totales coinciden exactamente.
+### COT-03
+  PASOS: 1. Aplicar descuento (por ítem o general, según la pantalla).
+2. Verificar con calculadora.
+  ESPERADO: Total correcto con descuento y sin errores de redondeo.
+### COT-04
+  PASOS: 1. Probar cantidad 0, negativa y decimal.
+  ESPERADO: Rechaza o corrige con mensaje claro.
+### COT-05
+  PASOS: 1. Guardar sin cliente y sin productos.
+  ESPERADO: No permite guardar y explica qué falta.
+### COT-06
+  PASOS: 1. Editar cantidades.
+2. Guardar y reabrir.
+  ESPERADO: Los totales se recalculan y persisten.
+### COT-07
+  PASOS: 1. Cambiar a Enviada, luego a Aprobada.
+2. En otra cotización probar Rechazada.
+  ESPERADO: Cada cambio se guarda y se refleja en la lista y el filtro por estado.
+### COT-08
+  PASOS: 1. Esperar o ajustar la fecha para que venza la validez.
+  ESPERADO: Se marca Vencida o muestra la fecha de vencimiento. Anotar el comportamiento real.
+### COT-09
+  PASOS: 1. Descargar o imprimir la cotización (PDF/vista de impresión).
+  ESPERADO: Se ve logo, datos del cliente, productos, totales y moneda. Tildes bien. Si no existe PDF, registrar como pendiente y definir si es obligatorio para la v1.0.
+### COT-10
+  PASOS: 1. Enviar la cotización por correo.
+2. Revisar bandeja y spam.
+  ESPERADO: Llega a una bandeja real con remitente correcto y contenido o adjunto legible.
+### COT-11
+  PASOS: 1. Buscar por título o cliente.
+2. Filtrar por estado.
+  ESPERADO: Filtra bien y muestra estado vacío cuando no hay resultados.
+### COT-12
+  PASOS: 1. Eliminarla y confirmar.
+  ESPERADO: Pide confirmación y desaparece sin errores.
+### COT-13
+  PASOS: 1. Revisar Dashboard y Pipeline.
+  ESPERADO: Las cifras reflejan la cotización según la regla del negocio.
+### COT-14
+  PASOS: 1. Cotizar 3 unidades de un producto de $28.000.000.
+  ESPERADO: Muestra 84.000.000 con formato correcto, sin desbordes ni notación científica.
+### COT-15
+  PASOS: 1. Personalizarlos, guardar y ver el resultado.
+  ESPERADO: Se aplican en la cotización.
+### MSG-01
+  PASOS: 1. Revisar los indicadores de canales.
+  ESPERADO: Email activo y WhatsApp sin configurar, acorde con la realidad.
+### MSG-02
+  PASOS: 1. Revisar lista de contactos y usar el buscador.
+  ESPERADO: Aparecen todos los clientes y el buscador filtra.
+### MSG-03
+  PASOS: 1. Seleccionar el contacto.
+2. Enviar un correo de prueba.
+3. Revisar bandeja y spam.
+  ESPERADO: El correo llega, con remitente y contenido correctos, y sin pasar por Mailhog.
+### MSG-04
+  PASOS: 1. Reabrir el contacto.
+  ESPERADO: El mensaje aparece en el historial con fecha y hora en zona Bogotá.
+### MSG-05
+  PASOS: 1. Intentar enviarle un correo.
+  ESPERADO: Error claro; no se marca como enviado.
+### MSG-06
+  PASOS: 1. Enviar mensaje largo con tildes, ñ y emoji.
+  ESPERADO: Llega completo y legible.
+### MSG-07
+  PASOS: 1. Intentar enviar por WhatsApp.
+  ESPERADO: Bloqueado o con aviso claro; no falla en silencio ni marca como enviado.
+### MSG-08
+  PASOS: 1. Buscar el uso de plantillas en la pantalla.
+  ESPERADO: Si hay selector de plantillas, no rompe con la lista vacía. Decidir si se cargan plantillas iniciales.
+### USR-01
+  PASOS: 1. Abrir Usuarios.
+  ESPERADO: Se ve el admin con rol, estado Activo y etiqueta «Tú».
+### USR-02
+  PASOS: 1. + Nuevo Usuario con rol vendedor.
+2. Iniciar sesión con esa cuenta en ventana privada.
+  ESPERADO: Se crea y puede entrar.
+### USR-03
+  PASOS: 1. Probar correo duplicado, correo inválido y contraseña corta.
+  ESPERADO: Rechaza con mensajes claros.
+### USR-04
+  PASOS: 1. Crear usuarios hasta llegar a 5.
+2. Intentar crear el sexto.
+  ESPERADO: Rechaza el sexto con mensaje claro. Luego eliminar o desactivar las cuentas de prueba.
+### USR-05
+  PASOS: 1. Editar nombre y rol.
+  ESPERADO: Los cambios persisten.
+### USR-06
+  PASOS: 1. Cambiar su contraseña.
+2. Entrar con la nueva y con la anterior.
+  ESPERADO: Solo funciona la nueva.
+### USR-07
+  PASOS: 1. Desactivarlo.
+2. Intentar iniciar sesión y usar la sesión abierta.
+  ESPERADO: No puede entrar. Sus clientes y cotizaciones se conservan.
+### USR-08
+  PASOS: 1. Reactivarlo e iniciar sesión.
+  ESPERADO: Vuelve a entrar con normalidad.
+### USR-09
+  PASOS: 1. Intentar desactivarse o quitarse el rol de administrador.
+  ESPERADO: Bloqueado o con advertencia, para no quedar sin administrador.
+### USR-10
+  PASOS: 1. Revisar la etiqueta «Administrador».
+  ESPERADO: La etiqueta queda dentro de la tarjeta (defecto visual detectado).
+### PER-01
+  PASOS: 1. Revisar el menú lateral.
+  ESPERADO: No aparecen Usuarios ni Configuración.
+### PER-02
+  PASOS: 1. Escribir /users y /config en la barra de direcciones.
+  ESPERADO: Redirige o muestra acceso denegado, sin datos.
+### PER-03
+  PASOS: 1. Llamar GET /api/users con ese token (curl o consola).
+  ESPERADO: Responde 403.
+### PER-04
+  PASOS: 1. Crear cliente, moverlo, crear cotización y enviar un mensaje.
+  ESPERADO: Todo funciona.
+### PER-05
+  PASOS: 1. Intentar cambiar su propio rol a administrador (por API o interfaz).
+  ESPERADO: Rechazado.
+### PER-06
+  PASOS: 1. Cada uno revisa el listado de clientes.
+  ESPERADO: Se cumple la regla del negocio (ver solo los propios, o todos). Definir y documentar.
+### IMP-01
+  PASOS: 1. Mapear las columnas.
+2. Importar.
+  ESPERADO: Se crean 5 clientes. El Historial registra la importación.
+### IMP-02
+  PASOS: 1. Guardar como CSV (separador punto y coma).
+2. Importar.
+  ESPERADO: Se reconoce el separador y los acentos se ven bien. Si no, documentar en el manual cómo guardar el archivo.
+### IMP-03
+  PASOS: 1. Importar filas sin correo o sin teléfono.
+  ESPERADO: Se importan según las reglas de campos obligatorios y se reporta el resto.
+### IMP-04
+  PASOS: 1. Importar duplicados dentro del archivo y contra clientes existentes.
+  ESPERADO: Comportamiento definido y reportado (omite, actualiza o duplica). Anotarlo.
+### IMP-05
+  PASOS: 1. Escribir nombres de columna que no existen.
+  ESPERADO: Error claro, sin crear datos basura.
+### IMP-06
+  PASOS: 1. Intentar importarlos.
+  ESPERADO: Los rechaza con un mensaje claro.
+### IMP-07
+  PASOS: 1. Importar.
+  ESPERADO: Mensaje claro, sin errores.
+### IMP-08
+  PASOS: 1. Importar.
+  ESPERADO: Termina en tiempo razonable (menos de 1 min) y sin errores.
+### IMP-09
+  PASOS: 1. Abrir Clientes y el Pipeline.
+  ESPERADO: Los clientes aparecen en «Por contactar».
+### IMP-10
+  PASOS: 1. Importar.
+  ESPERADO: Importa las válidas e informa las fallidas.
+### IMP-11
+  PASOS: 1. Revisar el Historial.
+  ESPERADO: Muestra fecha, usuario y resultado de cada una.
+### CFG-01
+  PASOS: 1. Seleccionar imagen.
+2. Guardar Cambios.
+3. Recargar.
+  ESPERADO: El logo se ve en la vista previa y persiste.
+### CFG-02
+  PASOS: 1. Subir cada uno y guardar.
+  ESPERADO: Ambos funcionan.
+### CFG-03
+  PASOS: 1. Intentar subirlos.
+  ESPERADO: Rechazados con mensaje claro.
+### CFG-04
+  PASOS: 1. Cambiar el nombre de la empresa y guardar.
+  ESPERADO: Se refleja donde corresponde (sistema y documentos).
+### CFG-05
+  PASOS: 1. Cambiar la zona horaria y guardar.
+2. Revisar fechas en Mensajes y Dashboard.
+  ESPERADO: Las horas cambian según la zona elegida.
+### CFG-06
+  PASOS: 1. Modificar el nombre y salir sin presionar Guardar.
+  ESPERADO: No se aplican los cambios.
+### CFG-07
+  PASOS: 1. Generar una cotización.
+  ESPERADO: El logo aparece en el documento de la cotización.
+### SEG-01
+  PASOS: 1. curl https://crm.enremoto.online/api/customers y /api/users.
+  ESPERADO: Responde 401 en ambos.
+### SEG-02
+  PASOS: 1. Alterar o borrar el token guardado en el navegador.
+2. Navegar.
+  ESPERADO: El sistema redirige al login y no queda en blanco.
+### SEG-03
+  PASOS: 1. Escribir ' OR 1=1-- y <script>alert(1)</script>.
+2. Guardar un cliente con ese texto como nombre.
+  ESPERADO: No hay acceso indebido y el texto se muestra como texto (no ejecuta).
+### SEG-04
+  PASOS: 1. Probar /api/docs, /swagger y /api-json.
+  ESPERADO: No se expone documentación ni paneles sin protección (o se acepta de forma consciente).
+### SEG-05
+  PASOS: 1. Revisar que las peticiones solo aceptan el origen del CRM (FRONTEND_URL).
+  ESPERADO: FRONTEND_URL es https://crm.enremoto.online y no se permite cualquier origen.
+### RND-01
+  PASOS: 1. Todos hacen a la vez: crear clientes, mover tarjetas, crear cotizaciones.
+2. Vigilar docker logs.
+  ESPERADO: Sin errores y respuestas en menos de 3 s.
+### RND-02
+  PASOS: 1. Medir la carga del Dashboard con Ctrl+Shift+R.
+  ESPERADO: Carga completa en menos de 3 s.
+### RND-03
+  PASOS: 1. Ambos editan el mismo cliente al mismo tiempo.
+  ESPERADO: Queda guardado el último cambio y el registro no se corrompe.
+### RND-04
+  PASOS: 1. Desconectar internet del servidor 2 minutos y reconectar.
+  ESPERADO: El túnel se reconecta solo y las URLs vuelven.
+### RND-05
+  PASOS: 1. Cortar la energía del equipo de forma abrupta y volver a encenderlo.
+  ESPERADO: Arranca solo, sin pérdida ni corrupción de datos.
+### E2E-01
+  PASOS: 1. Crear cliente.
+2. Verlo en Pipeline y avanzar etapas.
+3. Crear cotización con 2-3 productos.
+4. Enviarla por correo.
+5. Marcarla Aprobada y mover a Ganado.
+6. Revisar el Dashboard.
+  ESPERADO: Todo el flujo termina sin errores y el Dashboard refleja los datos.
+### E2E-02
+  PASOS: 1. Importar.
+2. Cotizar a uno.
+3. Moverlo por el Pipeline.
+  ESPERADO: El flujo funciona con clientes importados.
+### E2E-03
+  PASOS: 1. Vendedor crea un cliente y una cotización.
+2. Admin los ve y los revisa.
+  ESPERADO: Ambos ven lo que corresponde según la regla de permisos.
+### E2E-04
+  PASOS: 1. Seguir solo el manual de usuario para el flujo completo.
+  ESPERADO: Lo completa sin ayuda. Anotar pasos del manual que no coincidan con la pantalla.

@@ -2,11 +2,14 @@ FROM node:20-alpine
 
 WORKDIR /app
 
-# Copy everything
+# Copiar todo el proyecto
 COPY . .
 
-# Install dependencies and build API (shared + api)
-RUN npm install && npm run build --workspace=packages/shared && npm run build --workspace=apps/api
+# ¡Aquí está el truco! Asegurarnos de que el tsconfig esté en la ruta correcta
+COPY packages/shared/tsconfig.json ./packages/shared/tsconfig.json
+
+# Instalar dependencias y compilar usando la ruta absoluta
+RUN npm install && npx tsc -p /app/packages/shared/tsconfig.json && npm run build --workspace=apps/api
 
 EXPOSE 3001
 

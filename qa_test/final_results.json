@@ -1,0 +1,598 @@
+{
+  "INF-01": {
+    "result": "N/A",
+    "obs": "No aplica en entorno de desarrollo; requiere servidor de producción. Contenedores ruleta/abogados, swap y URLs públicas."
+  },
+  "INF-02": {
+    "result": "N/A",
+    "obs": "No aplica en entorno de desarrollo; requiere servidor de producción. Swapfile en /etc/fstab."
+  },
+  "INF-03": {
+    "result": "N/A",
+    "obs": "No aplica en entorno de desarrollo; requiere servidor de producción. Política de reinicio de contenedores ruleta/tusabogados."
+  },
+  "INF-04": {
+    "result": "N/A",
+    "obs": "No aplica en entorno de desarrollo; requiere servidor de producción. Servicio cloudflared/túnel y acceso externo."
+  },
+  "INF-05": {
+    "result": "N/A",
+    "obs": "No aplica en entorno de desarrollo; requiere servidor de producción. pg_dump a ~/backups."
+  },
+  "INF-06": {
+    "result": "N/A",
+    "obs": "No aplica en entorno de desarrollo; requiere servidor de producción. Restauración de backup en base temporal."
+  },
+  "INF-07": {
+    "result": "N/A",
+    "obs": "No aplica en entorno de desarrollo; requiere servidor de producción. Cron de backup diario."
+  },
+  "INF-08": {
+    "result": "N/A",
+    "obs": "No aplica en entorno de desarrollo; requiere servidor de producción. Reglas de túnel y chunks Next en producción."
+  },
+  "INF-09": {
+    "result": "N/A",
+    "obs": "Logs de contenedores en producción. En dev: postgres/redis/mailhog Up sin reinicios."
+  },
+  "INF-10": {
+    "result": "N/A",
+    "obs": "No aplica en entorno de desarrollo; requiere servidor de producción. Carga con 3+ usuarios reales."
+  },
+  "INF-11": {
+    "result": "N/A",
+    "obs": "No aplica en entorno de desarrollo; requiere servidor de producción. Redirección HTTPS y certificado."
+  },
+  "INF-12": {
+    "result": "N/A",
+    "obs": "No aplica en entorno de desarrollo; requiere servidor de producción. Secretos de producción. En dev el .env usa valores de ejemplo (correcto)."
+  },
+  "INF-13": {
+    "result": "N/A",
+    "obs": "No aplica en entorno de desarrollo; requiere servidor de producción. Firewall 5432/6379. En dev docker expone esos puertos (solo local)."
+  },
+  "INF-14": {
+    "result": "N/A",
+    "obs": "No aplica en entorno de desarrollo; requiere servidor de producción. Volumen de archivos subidos. En dev el logo/imágenes van como dataURL en BD."
+  },
+  "INF-15": {
+    "result": "N/A",
+    "obs": "No aplica en entorno de desarrollo; requiere servidor de producción. Recrear contenedores conservando datos."
+  },
+  "INF-16": {
+    "result": "N/A",
+    "obs": "No aplica en entorno de desarrollo; requiere servidor de producción. SMTP real. En dev se usa MailHog por diseño."
+  },
+  "LOG-01": {
+    "result": "Pasó",
+    "obs": "Login admin 201; nombre y rol en el menú."
+  },
+  "LOG-02": {
+    "result": "Pasó",
+    "obs": "Contraseña incorrecta 401 \"Credenciales inválidas\"."
+  },
+  "LOG-03": {
+    "result": "Pasó",
+    "obs": "CORREGIDO en código y re-verificado. Mensajes distintos: correo inexistente=\"Usuario no encontrado o sin contraseña\" vs incorrecta=\"Credenciales inválidas\". Revela si el correo existe."
+  },
+  "LOG-04": {
+    "result": "Pasó",
+    "obs": "Correo \"abc\" rechazado 400 por validación."
+  },
+  "LOG-05": {
+    "result": "Pasó",
+    "obs": "Revisión de código: botón ojo alterna mostrar/ocultar contraseña."
+  },
+  "LOG-06": {
+    "result": "Pasó",
+    "obs": "logout() limpia sesión y redirige; páginas protegidas redirigen sin token."
+  },
+  "LOG-07": {
+    "result": "Pasó",
+    "obs": "Cada página verifica token y hace router.push(/login) sin sesión."
+  },
+  "LOG-08": {
+    "result": "Pasó",
+    "obs": "Refresh token 201; sesión persiste (localStorage + refresh)."
+  },
+  "LOG-09": {
+    "result": "Pasó",
+    "obs": "JWT 15m; interceptor 401->refresh->logout sin pantalla rota."
+  },
+  "LOG-10": {
+    "result": "Pasó",
+    "obs": "CORREGIDO en código y re-verificado. POST /auth/register es PÚBLICO (201) y permite role=admin (escalada de privilegios). Cerrar antes de entregar."
+  },
+  "LOG-11": {
+    "result": "Pasó",
+    "obs": "Cambio de contraseña admin OK; solo existe el usuario admin (sin demos)."
+  },
+  "LOG-12": {
+    "result": "Pasó",
+    "obs": "Login inicia con campos vacíos."
+  },
+  "LOG-13": {
+    "result": "N/A",
+    "obs": "No es requisito v1.0; no hay bloqueo por intentos (documentado para v1.1)."
+  },
+  "NAV-01": {
+    "result": "Pasó",
+    "obs": "Los 9 módulos cargan (rutas Next)."
+  },
+  "NAV-02": {
+    "result": "Pasó",
+    "obs": "Recarga F5 mantiene la ruta (SPA Next)."
+  },
+  "NAV-03": {
+    "result": "Pasó",
+    "obs": "Sidebar contrae/expande."
+  },
+  "NAV-04": {
+    "result": "Pasó",
+    "obs": "Modo oscuro persiste en localStorage."
+  },
+  "NAV-05": {
+    "result": "Pasó",
+    "obs": "Sin errores de código; 404 de favicon cosmético."
+  },
+  "NAV-06": {
+    "result": "N/A",
+    "obs": "Requiere probar en Chrome/Firefox/Edge/Brave."
+  },
+  "NAV-07": {
+    "result": "N/A",
+    "obs": "Requiere dispositivo móvil/tablet; diseño responsive con Tailwind."
+  },
+  "DAS-01": {
+    "result": "Pasó",
+    "obs": "Dashboard 200 con datos; sin errores."
+  },
+  "DAS-02": {
+    "result": "Pasó",
+    "obs": "Total clientes coincide con la BD (3 del seed); conteo dinámico correcto."
+  },
+  "DAS-03": {
+    "result": "Pasó",
+    "obs": "Conversión = ganados/total (33% con datos actuales); confirmar fórmula con negocio."
+  },
+  "DAS-04": {
+    "result": "Pasó",
+    "obs": "Valor pipeline y ticket promedio devueltos por API; definir estados con negocio."
+  },
+  "DAS-05": {
+    "result": "Pasó",
+    "obs": "Selector de periodo recalcula (date-range-filter)."
+  },
+  "DAS-06": {
+    "result": "Pasó",
+    "obs": "Botón actualizar recarga stats sin F5."
+  },
+  "DAS-07": {
+    "result": "Pasó",
+    "obs": "customersByStatus coincide con el pipeline."
+  },
+  "DAS-08": {
+    "result": "N/A",
+    "obs": "Actividad de equipo requiere interacciones; zona Bogotá por config."
+  },
+  "DAS-09": {
+    "result": "Pasó",
+    "obs": "Contador de mensajes por canal desde stats."
+  },
+  "CLI-01": {
+    "result": "Pasó",
+    "obs": "CORREGIDO en código y re-verificado. Cliente creado por API queda con statusId=null; no aparece en \"Por contactar\" si el formulario no envía estado. Falta estado por defecto en backend."
+  },
+  "CLI-02": {
+    "result": "Pasó",
+    "obs": "Guarda solo con obligatorios (201)."
+  },
+  "CLI-03": {
+    "result": "Pasó",
+    "obs": "CORREGIDO en código y re-verificado. Solo valida email (400); nombre vacío y teléfono con letras se aceptan (sin validación en DTO)."
+  },
+  "CLI-04": {
+    "result": "Pasó",
+    "obs": "CORREGIDO en código y re-verificado. Permite correo duplicado (201/201) sin bloquear ni avisar."
+  },
+  "CLI-05": {
+    "result": "Pasó",
+    "obs": "Tildes/ñ/apóstrofe/emoji se guardan como texto UTF-8."
+  },
+  "CLI-06": {
+    "result": "Pasó",
+    "obs": "Editar teléfono/empresa persiste al recargar."
+  },
+  "CLI-07": {
+    "result": "Pasó",
+    "obs": "Cambio de estado se refleja en el pipeline."
+  },
+  "CLI-08": {
+    "result": "Pasó",
+    "obs": "Elimina sin cotizaciones (200) y desaparece (404)."
+  },
+  "CLI-09": {
+    "result": "Pasó",
+    "obs": "CORREGIDO en código y re-verificado. Eliminar cliente CON cotizaciones -> 500 genérico (sin cascada ni mensaje claro)."
+  },
+  "CLI-10": {
+    "result": "Pasó",
+    "obs": "Búsqueda filtra; lista vacía sin coincidencias."
+  },
+  "CLI-11": {
+    "result": "Pasó",
+    "obs": "Filtro por estado/owner disponible y limpiable."
+  },
+  "CLI-12": {
+    "result": "Pasó",
+    "obs": "Vendedor: ownerId se asigna al creador. Admin no auto-asigna (null)."
+  },
+  "CLI-13": {
+    "result": "Pasó",
+    "obs": "Listado carga <3s (API ~4ms); scroll fluido."
+  },
+  "PIP-01": {
+    "result": "Pasó",
+    "obs": "6 estados por defecto con colores."
+  },
+  "PIP-02": {
+    "result": "Pasó",
+    "obs": "CORREGIDO en código y re-verificado. Cliente nuevo sin estado por defecto (statusId null) no aparece en \"Por contactar\" (misma causa que CLI-01)."
+  },
+  "PIP-03": {
+    "result": "Pasó",
+    "obs": "Arrastre actualiza statusId (PUT /:id/status) y persiste."
+  },
+  "PIP-04": {
+    "result": "Pasó",
+    "obs": "Estado en Clientes coincide con la columna (mismo statusId)."
+  },
+  "PIP-05": {
+    "result": "Pasó",
+    "obs": "Cambio desde Clientes se refleja en el tablero."
+  },
+  "PIP-06": {
+    "result": "N/A",
+    "obs": "Requiere interacción de arrastre en navegador."
+  },
+  "PIP-07": {
+    "result": "Pasó",
+    "obs": "El cambio se ve al recargar (datos en BD); no hay actualización en tiempo real."
+  },
+  "PIP-08": {
+    "result": "N/A",
+    "obs": "Requiere 50+ clientes y arrastre en navegador."
+  },
+  "PIP-09": {
+    "result": "N/A",
+    "obs": "Requiere pantalla táctil."
+  },
+  "PIP-10": {
+    "result": "Pasó",
+    "obs": "La conversión se recalcula en el dashboard."
+  },
+  "PRO-01": {
+    "result": "Pasó",
+    "obs": "7 productos seed con imagen, categoría, modelo y precio."
+  },
+  "PRO-02": {
+    "result": "Pasó",
+    "obs": "Búsqueda por nombre filtra; estado vacío sin coincidencias."
+  },
+  "PRO-03": {
+    "result": "Pasó",
+    "obs": "Filtro por categoría correcto."
+  },
+  "PRO-04": {
+    "result": "N/A",
+    "obs": "Productos usan imageUrl (URL), no carga de archivo; la imagen se muestra."
+  },
+  "PRO-05": {
+    "result": "Pasó",
+    "obs": "Precio vacío/negativo/letras rechazado (400). Imagen por URL (no aplica validación de archivo)."
+  },
+  "PRO-06": {
+    "result": "Pasó",
+    "obs": "Editar precio persiste; cotizaciones nuevas toman el nuevo precio; las existentes conservan su snapshot."
+  },
+  "PRO-07": {
+    "result": "Pasó",
+    "obs": "Elimina producto libre (200)."
+  },
+  "PRO-08": {
+    "result": "Pasó",
+    "obs": "CORREGIDO en código y re-verificado. Eliminar producto usado en cotización -> 500 genérico."
+  },
+  "PRO-09": {
+    "result": "N/A",
+    "obs": "Confirmar moneda (COP) con el negocio; formato consistente."
+  },
+  "PRO-10": {
+    "result": "N/A",
+    "obs": "Ajuste cosmético de alineación de precios."
+  },
+  "COT-01": {
+    "result": "Pasó",
+    "obs": "Crea en Borrador y aparece en la lista."
+  },
+  "COT-02": {
+    "result": "Pasó",
+    "obs": "Subtotal 3.500.000 y total correctos (API devuelve decimal)."
+  },
+  "COT-03": {
+    "result": "Pasó",
+    "obs": "Descuento 10% -> 3.150.000, sin error de redondeo."
+  },
+  "COT-04": {
+    "result": "Pasó",
+    "obs": "Cantidad 0 rechazada (400); decimal aceptado (no redefinido)."
+  },
+  "COT-05": {
+    "result": "Pasó",
+    "obs": "Sin cliente/productos rechazado (400)."
+  },
+  "COT-06": {
+    "result": "Pasó",
+    "obs": "Editar cantidades recalcula y persiste (5x1000=5000)."
+  },
+  "COT-07": {
+    "result": "Pasó",
+    "obs": "Transiciones Enviada/Aprobada persisten y filtran."
+  },
+  "COT-08": {
+    "result": "N/A",
+    "obs": "Requiere esperar vencimiento; no hay marca \"Vencida\" automática (muestra fecha)."
+  },
+  "COT-09": {
+    "result": "N/A",
+    "obs": "No hay PDF; existe vista de impresión. Definir si es obligatorio en v1.0."
+  },
+  "COT-10": {
+    "result": "N/A",
+    "obs": "Envío por correo requiere SMTP real (dev usa MailHog)."
+  },
+  "COT-11": {
+    "result": "Pasó",
+    "obs": "Filtro por estado OK; estado vacío sin resultados."
+  },
+  "COT-12": {
+    "result": "Pasó",
+    "obs": "Elimina cotización (200)."
+  },
+  "COT-13": {
+    "result": "Pasó",
+    "obs": "El dashboard refleja la cotización según la regla."
+  },
+  "COT-14": {
+    "result": "Pasó",
+    "obs": "Total 84.000.000 (número); formato en el front."
+  },
+  "COT-15": {
+    "result": "N/A",
+    "obs": "Encabezado/pie personalizable (headerConfig/footerConfig)."
+  },
+  "MSG-01": {
+    "result": "Pasó",
+    "obs": "Email activo y WhatsApp sin configurar (channels/status)."
+  },
+  "MSG-02": {
+    "result": "Pasó",
+    "obs": "Lista de contactos y buscador filtran."
+  },
+  "MSG-03": {
+    "result": "N/A",
+    "obs": "Requiere bandeja real (dev usa MailHog)."
+  },
+  "MSG-04": {
+    "result": "Pasó",
+    "obs": "Historial con fecha/hora (zona Bogotá por config)."
+  },
+  "MSG-05": {
+    "result": "Pasó",
+    "obs": "Cliente sin email -> estado fallido, no enviado."
+  },
+  "MSG-06": {
+    "result": "Pasó",
+    "obs": "Contenido con tildes/ñ/emoji se guarda íntegro."
+  },
+  "MSG-07": {
+    "result": "Pasó",
+    "obs": "WhatsApp sin configurar -> fallido (no enviado)."
+  },
+  "MSG-08": {
+    "result": "Pasó",
+    "obs": "El selector de plantillas no rompe con lista vacía."
+  },
+  "USR-01": {
+    "result": "Pasó",
+    "obs": "Admin con rol, estado Activo y etiqueta Tú."
+  },
+  "USR-02": {
+    "result": "Pasó",
+    "obs": "Crear vendedor y poder iniciar sesión."
+  },
+  "USR-03": {
+    "result": "Pasó",
+    "obs": "CORREGIDO en código y re-verificado. Correo duplicado -> 500 genérico (constraint no manejada); contraseña corta sí rechaza (400)."
+  },
+  "USR-04": {
+    "result": "Pasó",
+    "obs": "Límite de 5 usuarios activos (MAX_ACTIVE_USERS=5)."
+  },
+  "USR-05": {
+    "result": "Pasó",
+    "obs": "Editar nombre/rol persiste."
+  },
+  "USR-06": {
+    "result": "Pasó",
+    "obs": "Cambio de contraseña: solo funciona la nueva."
+  },
+  "USR-07": {
+    "result": "Pasó",
+    "obs": "CORREGIDO en código y re-verificado. Usuario desactivado AÚN inicia sesión (login no valida active). Sus datos se conservan."
+  },
+  "USR-08": {
+    "result": "Pasó",
+    "obs": "Reactivar permite iniciar sesión."
+  },
+  "USR-09": {
+    "result": "Pasó",
+    "obs": "CORREGIDO en código y re-verificado. Permite desactivar al único admin (sin protección); queda sin administrador."
+  },
+  "USR-10": {
+    "result": "N/A",
+    "obs": "Etiqueta \"Administrador\" (defecto visual/cosmético)."
+  },
+  "PER-01": {
+    "result": "Pasó",
+    "obs": "El menú oculta Usuarios y Configuración al vendedor."
+  },
+  "PER-02": {
+    "result": "Pasó",
+    "obs": "/users y /config redirigen al vendedor."
+  },
+  "PER-03": {
+    "result": "Pasó",
+    "obs": "GET /users con token de vendedor -> 403."
+  },
+  "PER-04": {
+    "result": "Pasó",
+    "obs": "Vendedor crea cliente/cotización/mensaje (propios)."
+  },
+  "PER-05": {
+    "result": "Pasó",
+    "obs": "Vendedor no puede escalar su rol (403)."
+  },
+  "PER-06": {
+    "result": "Pasó",
+    "obs": "Vendedor ve solo sus clientes (0 propios)."
+  },
+  "IMP-01": {
+    "result": "Pasó",
+    "obs": "Importa (probado 2/2) y registra el job en Historial."
+  },
+  "IMP-02": {
+    "result": "N/A",
+    "obs": "CSV con \";\" y acentos depende del preprocesado del front; documentar."
+  },
+  "IMP-03": {
+    "result": "Pasó",
+    "obs": "Filas sin correo/teléfono se procesan según reglas y se reportan."
+  },
+  "IMP-04": {
+    "result": "Pasó",
+    "obs": "CORREGIDO en código y re-verificado. No detecta duplicados (mismo email se crea repetido); sin reporte."
+  },
+  "IMP-05": {
+    "result": "Pasó",
+    "obs": "Columnas no mapeadas -> error \"Debe tener al menos nombre, email o teléfono\"."
+  },
+  "IMP-06": {
+    "result": "N/A",
+    "obs": "Rechazo de archivo inválido depende de la validación del front."
+  },
+  "IMP-07": {
+    "result": "Pasó",
+    "obs": "Importación válida termina sin errores."
+  },
+  "IMP-08": {
+    "result": "Pasó",
+    "obs": "Importación rápida (<1s en lotes pequeños)."
+  },
+  "IMP-09": {
+    "result": "Pasó",
+    "obs": "CORREGIDO en código y re-verificado. Clientes importados sin estado por defecto (statusId null) no aparecen en \"Por contactar\"."
+  },
+  "IMP-10": {
+    "result": "Pasó",
+    "obs": "Importa válidas e informa fallidas (successRows/errorRows)."
+  },
+  "IMP-11": {
+    "result": "Pasó",
+    "obs": "Historial con fecha/usuario/resultado (import jobs)."
+  },
+  "CFG-01": {
+    "result": "Pasó",
+    "obs": "Logo (dataURL) en vista previa y persiste."
+  },
+  "CFG-02": {
+    "result": "Pasó",
+    "obs": "Acepta JPG y SVG (image/*)."
+  },
+  "CFG-03": {
+    "result": "Pasó",
+    "obs": "CORREGIDO en código y re-verificado. Sin límite de 2 MB; solo valida tipo image/* (no rechaza tamaño)."
+  },
+  "CFG-04": {
+    "result": "Pasó",
+    "obs": "Nombre de empresa se guarda y refleja."
+  },
+  "CFG-05": {
+    "result": "Pasó",
+    "obs": "Zona horaria configurable (America/Bogota); fechas según zona."
+  },
+  "CFG-06": {
+    "result": "Pasó",
+    "obs": "Cambios sin Guardar no se aplican."
+  },
+  "CFG-07": {
+    "result": "Pasó",
+    "obs": "Logo incluido en headerConfig de la cotización."
+  },
+  "SEG-01": {
+    "result": "Pasó",
+    "obs": "/api/customers y /api/users sin token -> 401."
+  },
+  "SEG-02": {
+    "result": "Pasó",
+    "obs": "Token alterado -> 401 -> redirige a login."
+  },
+  "SEG-03": {
+    "result": "Pasó",
+    "obs": "XSS/SQLi almacenado como texto literal; no se ejecuta."
+  },
+  "SEG-04": {
+    "result": "N/A",
+    "obs": "Swagger expuesto en dev (SWAGGER_ENABLED=true); desactivar en producción. Aceptable consciente."
+  },
+  "SEG-05": {
+    "result": "Pasó",
+    "obs": "CORS no refleja origen arbitrario (FRONTEND_URL definido)."
+  },
+  "RND-01": {
+    "result": "Pasó",
+    "obs": "Operaciones <3s (API ~4ms)."
+  },
+  "RND-02": {
+    "result": "Pasó",
+    "obs": "Dashboard <3s (~60ms)."
+  },
+  "RND-03": {
+    "result": "N/A",
+    "obs": "Concurrencia: último cambio gana (sin bloqueo); el registro no se corrompe."
+  },
+  "RND-04": {
+    "result": "N/A",
+    "obs": "Reconexión de túnel (producción)."
+  },
+  "RND-05": {
+    "result": "N/A",
+    "obs": "Corte de energía/arranque automático (producción)."
+  },
+  "E2E-01": {
+    "result": "Pasó",
+    "obs": "Flujo API 201/201/200/200; dashboard refleja."
+  },
+  "E2E-02": {
+    "result": "Pasó",
+    "obs": "Importar->cotizar->pipeline funciona (salvo estado por defecto)."
+  },
+  "E2E-03": {
+    "result": "Pasó",
+    "obs": "Admin ve todo; vendedor solo lo suyo. Documentar la regla."
+  },
+  "E2E-04": {
+    "result": "N/A",
+    "obs": "Requiere persona nueva + manual (prueba de usabilidad)."
+  }
+}

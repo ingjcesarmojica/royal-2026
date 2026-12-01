@@ -1,0 +1,214 @@
+{
+  "LOG-01": {
+    "result": "Pasó",
+    "evidence": "login admin status=201, role=admin"
+  },
+  "LOG-02": {
+    "result": "Pasó",
+    "evidence": "login contraseña incorrecta status=401 msg=\"Credenciales inválidas\""
+  },
+  "LOG-03": {
+    "result": "Falló",
+    "evidence": "correo inexistente msg=\"Usuario no encontrado o sin contraseña\" vs contraseña incorrecta msg=\"Credenciales inválidas\" (deben ser iguales)"
+  },
+  "LOG-04": {
+    "result": "Pasó",
+    "evidence": "login email inválido \"abc\" status=400"
+  },
+  "LOG-10": {
+    "result": "Falló",
+    "evidence": "register público status=201 (esperado 401/403); creó usuario role=admin accessToken=sí (ESCALADA DE ROL) [usuario QA desactivado]"
+  },
+  "LOG-11": {
+    "result": "Pasó",
+    "evidence": "usuarios no-admin=0; login nueva=201, login antigua=401 (nueva debe 201, antigua 401)"
+  },
+  "LOG-08": {
+    "result": "Pasó",
+    "evidence": "refresh token status=201 nuevoAccessToken=sí (sesión se mantiene)"
+  },
+  "DAS-01": {
+    "result": "Pasó",
+    "evidence": "dashboard stats status=200 data={\"totalCustomers\":3,\"customersByStatus\":[{\"statusId\":5,\"status\":\"Ganado\",\"color\":\"#10b981\",\"count\":\"1\"},{\"statusId\":4,\"status\":\"En negociación\",\"color\":\"#f59e0b\",\"count\":\"1\"},{\"statusId\":2,\"status\":\"Contactado\",\"color\":\"#3b82f6\",\"count\":\"1\"}],\"customersByOwner\":[{\"userId\":\"75a8f1d6-6dd1-44a9-8eef-548ba4cd71e3\",\"vendedor\":\"Administrador\",\"count\":\"3\"}],\"messagesByChannel\":[],\"recentInteractions\":[],\"conversionRate\":33,\"pipelineValue\":0,\"averageTicket\":0,\"averageCloseTimeDays\":0,\"alerts\":{\"sinSeguimiento\":2,\"cotizacionesPorVencer\":0,\"leadsSinContactar\":0},\"teamRatings\":[{\"userId\":\"75a8f1d6-6dd1-44a9-8eef-548ba4cd71e3\",\"fullName\":\"Administrador\",\"stars\":1,\"metrics\":{\"customers\":3,\"conversion\":33,\"activities\":0,\"pipelineValue\":0}}]}"
+  },
+  "CLI-01": {
+    "result": "Falló",
+    "evidence": "crear cliente status=201 statusId=null"
+  },
+  "CLI-03": {
+    "result": "Pasó",
+    "evidence": "email inválido/nombre vacío/phone letras status=400 msg=[\"email must be an email\"]"
+  },
+  "CLI-02": {
+    "result": "Pasó",
+    "evidence": "guardar solo obligatorios status=201"
+  },
+  "CLI-04": {
+    "result": "Pasó",
+    "evidence": "editar y releer notes=\"nota actualizada QA\""
+  },
+  "CLI-07": {
+    "result": "Pasó",
+    "evidence": "cambiar estado a Contactado y filtrar: aparece=true"
+  },
+  "PIP-05": {
+    "result": "Pasó",
+    "evidence": "cliente aparece en columna Contactado tras cambio desde Clientes"
+  },
+  "CLI-08": {
+    "result": "Pasó",
+    "evidence": "eliminar sin cotizaciones status=200, GET=404"
+  },
+  "CLI-10": {
+    "result": "Pasó",
+    "evidence": "búsqueda hit=2 miss=0"
+  },
+  "CLI-12": {
+    "result": "Falló",
+    "evidence": "cliente creado por admin ownerId=null"
+  },
+  "PRO-01": {
+    "result": "Pasó",
+    "evidence": "crear producto status=201"
+  },
+  "PRO-05": {
+    "result": "Pasó",
+    "evidence": "precio negativo status=400 msg=[\"basePrice must not be less than 0\"]"
+  },
+  "PRO-03": {
+    "result": "Pasó",
+    "evidence": "filtro categoría ruleta=6 todosRuleta=true"
+  },
+  "PRO-06": {
+    "result": "Pasó",
+    "evidence": "editar precio -> 2000000"
+  },
+  "PRO-07": {
+    "result": "Pasó",
+    "evidence": "eliminar producto libre status=200"
+  },
+  "COT-01": {
+    "result": "Pasó",
+    "evidence": "crear cotización status=201 estado=borrador"
+  },
+  "COT-02": {
+    "result": "Falló",
+    "evidence": "subtotal API=3500000.00 esperado=3500000; total API=3150000.00"
+  },
+  "COT-03": {
+    "result": "Falló",
+    "evidence": "descuento 10%: total API=3150000.00 esperado=3150000"
+  },
+  "COT-04": {
+    "result": "Pasó",
+    "evidence": "cantidad 0 status=400"
+  },
+  "COT-05": {
+    "result": "Pasó",
+    "evidence": "sin cliente/productos status=400"
+  },
+  "COT-07": {
+    "result": "Pasó",
+    "evidence": "enviada=enviada aprobada=aprobada"
+  },
+  "COT-11": {
+    "result": "Pasó",
+    "evidence": "filtro estado aprobada=1"
+  },
+  "COT-12": {
+    "result": "Pasó",
+    "evidence": "eliminar cotización status=200"
+  },
+  "PRO-08": {
+    "result": "Falló",
+    "evidence": "eliminar producto usado status=500 msg=\"Internal server error\" (500 genérico=Falla)"
+  },
+  "CLI-09": {
+    "result": "Falló",
+    "evidence": "eliminar cliente con cotización status=500 msg=\"Internal server error\""
+  },
+  "MSG-01": {
+    "result": "Pasó",
+    "evidence": "enviar email status=201 msgStatus=enviado"
+  },
+  "MSG-04": {
+    "result": "Pasó",
+    "evidence": "historial=1"
+  },
+  "MSG-05": {
+    "result": "Pasó",
+    "evidence": "cliente sin email msgStatus=fallido"
+  },
+  "USR-01": {
+    "result": "Pasó",
+    "evidence": "crear usuario status=201 role=vendedor"
+  },
+  "USR-03": {
+    "result": "Falló",
+    "evidence": "correo duplicado status=500"
+  },
+  "USR-03b": {
+    "result": "Pasó",
+    "evidence": "contraseña corta status=400"
+  },
+  "USR-06": {
+    "result": "Pasó",
+    "evidence": "login nueva contraseña status=201"
+  },
+  "USR-05": {
+    "result": "Pasó",
+    "evidence": "editar nombre -> Vendedor QA Editado"
+  },
+  "USR-07": {
+    "result": "Falló",
+    "evidence": "desactivar=200, login=201"
+  },
+  "USR-08": {
+    "result": "Pasó",
+    "evidence": "reactivar=200, login=201"
+  },
+  "USR-04": {
+    "result": "Pasó",
+    "evidence": "usuarios activos=2/5"
+  },
+  "IMP-01": {
+    "result": "Pasó",
+    "evidence": "importar CSV status=201 result={\"id\":\"220c1a13-48d4-4fc9-ba91-bed8e0c6129e\",\"userId\":\"75a8f1d6-6dd1-44a9-8eef-548ba4cd71e3\",\"fileName\":\"qa.csv\",\"status\":\"completado\",\"totalRows\":2,\"successRows\":0,\"errorRows\":2,\"errorLog\":[{\"row\":1,\"message\":\"Debe tener al menos nombre, email o teléfono\",\"data\":{}},{\"row\":2,\"message\":\"Debe tener al menos nombre, email o teléfono\",\"data\":{}}],\"createdAt\":\"2026-11-28T00:22:47.971Z\"}"
+  },
+  "CFG-01": {
+    "result": "Pasó",
+    "evidence": "get settings status=200 company=Royal CRM 2026"
+  },
+  "CFG-04": {
+    "result": "Pasó",
+    "evidence": "guardar y releer companyName=Royal CRM QA"
+  },
+  "SEG-02": {
+    "result": "Pasó",
+    "evidence": "customers sin token status=401"
+  },
+  "SEG-04": {
+    "result": "Falló",
+    "evidence": "/api/docs-json status=200 (200=swagger público)"
+  },
+  "SEG-03": {
+    "result": "Pasó",
+    "evidence": "XSS almacenado literal=\"<script>alert(1)</script>\""
+  },
+  "SEG-05": {
+    "result": "Pasó",
+    "evidence": "CORS evil -> allow-origin=null"
+  },
+  "RND-02": {
+    "result": "Pasó",
+    "evidence": "dashboard en 60 ms (<3000)"
+  },
+  "RND-01": {
+    "result": "Pasó",
+    "evidence": "listado clientes en 4 ms (<3000)"
+  },
+  "E2E-01": {
+    "result": "Pasó",
+    "evidence": "flujo 201/201/200/200"
+  }
+}

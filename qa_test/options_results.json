@@ -1,0 +1,72 @@
+[
+  {
+    "mod": "Dashboard",
+    "n": "carga métricas",
+    "ok": true
+  },
+  {
+    "mod": "Clientes",
+    "n": "graba y recarga",
+    "ok": true
+  },
+  {
+    "mod": "Clientes",
+    "n": "edita y persiste",
+    "ok": true
+  },
+  {
+    "mod": "Clientes",
+    "n": "elimina",
+    "ok": true
+  },
+  {
+    "mod": "Pipeline",
+    "n": "arrastre/cambio persiste",
+    "ok": true
+  },
+  {
+    "mod": "Productos",
+    "n": "graba y recarga",
+    "ok": true
+  },
+  {
+    "mod": "Productos",
+    "n": "edita precio y persiste",
+    "ok": true
+  },
+  {
+    "mod": "Cotizaciones",
+    "n": "graba y recarga (totales)",
+    "ok": true
+  },
+  {
+    "mod": "Cotizaciones",
+    "n": "cambia estado y persiste",
+    "ok": true
+  },
+  {
+    "mod": "Mensajes",
+    "n": "envía y recarga historial",
+    "ok": true
+  },
+  {
+    "mod": "Usuarios",
+    "n": "graba y recarga",
+    "ok": true
+  },
+  {
+    "mod": "Usuarios",
+    "n": "edita y persiste",
+    "ok": true
+  },
+  {
+    "mod": "Importar CSV",
+    "n": "importa y recarga",
+    "ok": true
+  },
+  {
+    "mod": "Configuración",
+    "n": "guarda y recarga",
+    "ok": true
+  }
+]

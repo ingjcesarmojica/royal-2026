@@ -1,16 +1,29 @@
-FROM node:20-alpine
+# Etapa 1: Construcción
+FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Copy everything
 COPY . .
 
-ARG NEXT_PUBLIC_API_URL=http://localhost:3001/api
-ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+RUN npm install
 
-# Install dependencies and build Web (shared + web)
-RUN npm install && npm run build --workspace=packages/shared && cd apps/web && npx next build
+RUN npm run build --workspace=packages/shared
+
+RUN cd apps/web && npm run build
+
+# Etapa 2: Producción
+FROM node:20-alpine AS runner
+
+WORKDIR /app
+
+ENV NODE_ENV production
+
+# Copiar los archivos generados por el standalone
+COPY --from=builder /app/apps/web/public ./apps/web/public
+COPY --from=builder /app/apps/web/.next/standalone ./
+COPY --from=builder /app/apps/web/.next/static ./apps/web/.next/static
 
 EXPOSE 3000
 
-CMD ["sh", "-c", "cd apps/web && npx next start -p 3000"]
+# El standalone genera un server.js en la raíz de la app
+CMD ["node", "apps/web/server.js"]

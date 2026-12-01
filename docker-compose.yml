@@ -7,14 +7,14 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_DB: royal_crm
-      POSTGRES_USER: royal_crm_user
+      POSTGRES_USER: ${DB_USERNAME:-royal_crm_user}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-royal_crm_dev_password}
     ports:
       - '5432:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U royal_crm_user -d royal_crm']
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_USERNAME:-royal_crm_user} -d royal_crm']
       interval: 10s
       timeout: 5s
       retries: 5
