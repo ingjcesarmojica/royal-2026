@@ -60,41 +60,61 @@ async function runSeed(dataSource: DataSource) {
       console.log('Default statuses created');
     }
 
-    const templateCount = await templateRepo.count();
-    if (templateCount === 0) {
-      const templates = [
-        {
-          channel: TemplateChannel.WHATSAPP,
-          name: 'Saludo inicial',
-          body: 'Hola {{nombre}}, ¿cómo estás? Te escribe el equipo de Royal Gaming. Nos gustaría conversar sobre las soluciones que tenemos para {{empresa}}. ¿Tienes un momento?',
-        },
-        {
-          channel: TemplateChannel.WHATSAPP,
-          name: 'Seguimiento de cotización',
-          body: 'Hola {{nombre}}, espero que estés muy bien. Quería dar seguimiento a la cotización que te envié para {{empresa}}. ¿Tienes alguna pregunta o necesitas que te reenvíe los detalles?',
-        },
-        {
-          channel: TemplateChannel.WHATSAPP,
-          name: 'Confirmación de compra',
-          body: '¡Gracias {{nombre}}! Confirmamos la compra de {{empresa}}. Nuestro equipo se pondrá en contacto contigo para coordinar la entrega e instalación. ¡Excelente decisión!',
-        },
-        {
-          channel: TemplateChannel.EMAIL,
-          name: 'Presentación corporativa',
-          subject: 'Royal Gaming — Soluciones para {{empresa}}',
-          body: 'Estimado(a) {{nombre}},\n\nNos ponemos en contacto desde Royal Gaming para presentarle nuestra línea de terminales de juego y soluciones técnicas. Estamos seguros de que podemos aportar valor a {{empresa}}.\n\nQuedamos atentos a sus comentarios.\n\nCordialmente,\nEquipo Royal Gaming',
-        },
-        {
-          channel: TemplateChannel.EMAIL,
-          name: 'Cotización de seguimiento',
-          subject: 'Seguimiento a su cotización — Royal Gaming',
-          body: 'Estimado(a) {{nombre}},\n\nEsperamos que se encuentre muy bien. Deseamos hacerle seguimiento a la cotización enviada a {{empresa}} y resolver cualquier duda que pueda tener.\n\nSi lo prefiere, con gusto agendamos una llamada al número {{telefono}}.\n\nCordialmente,\nEquipo Royal Gaming',
-        },
-      ];
-      for (const t of templates) {
+    // Plantillas por defecto de desarrollo. Se sincronizan siempre (upsert por
+    // nombre+canal) para que cualquier entorno quede idéntico, sin borrar las
+    // plantillas personalizadas que el usuario haya creado con otros nombres.
+    const defaultTemplates = [
+      {
+        channel: TemplateChannel.WHATSAPP,
+        name: 'Saludo inicial',
+        subject: '' ,
+        body: 'Hola {{nombre}}, ¿cómo estás? Te escribe el equipo de Royal Gaming. Nos gustaría conversar sobre las soluciones que tenemos para {{empresa}}. ¿Tienes un momento?',
+      },
+      {
+        channel: TemplateChannel.WHATSAPP,
+        name: 'Seguimiento de cotización',
+        subject: '' ,
+        body: 'Hola {{nombre}}, espero que estés muy bien. Quería dar seguimiento a la cotización que te envié para {{empresa}}. ¿Tienes alguna pregunta o necesitas que te reenvíe los detalles?',
+      },
+      {
+        channel: TemplateChannel.WHATSAPP,
+        name: 'Confirmación de compra',
+        subject: '' ,
+        body: '¡Gracias {{nombre}}! Confirmamos la compra de {{empresa}}. Nuestro equipo se pondrá en contacto contigo para coordinar la entrega e instalación. ¡Excelente decisión!',
+      },
+      {
+        channel: TemplateChannel.EMAIL,
+        name: 'Presentación corporativa',
+        subject: 'Royal Gaming — Soluciones para {{empresa}}',
+        body: 'Estimado(a) {{nombre}},\n\nNos ponemos en contacto desde Royal Gaming para presentarle nuestra línea de terminales de juego y soluciones técnicas. Estamos seguros de que podemos aportar valor a {{empresa}}.\n\nQuedamos atentos a sus comentarios.\n\nCordialmente,\nEquipo Royal Gaming',
+      },
+      {
+        channel: TemplateChannel.EMAIL,
+        name: 'Cotización de seguimiento',
+        subject: 'Seguimiento a su cotización — Royal Gaming',
+        body: 'Estimado(a) {{nombre}},\n\nEsperamos que se encuentre muy bien. Deseamos hacerle seguimiento a la cotización enviada a {{empresa}} y resolver cualquier duda que pueda tener.\n\nSi lo prefiere, con gusto agendamos una llamada al número {{telefono}}.\n\nCordialmente,\nEquipo Royal Gaming',
+      },
+    ];
+    let createdTemplates = 0;
+    let updatedTemplates = 0;
+    for (const t of defaultTemplates) {
+      const existing = await templateRepo.findOne({
+        where: { name: t.name, channel: t.channel },
+      });
+      if (existing) {
+        existing.subject = t.subject;
+        existing.body = t.body;
+        await templateRepo.save(existing);
+        updatedTemplates += 1;
+      } else {
         await templateRepo.save(templateRepo.create(t));
+        createdTemplates += 1;
       }
-      console.log('Default message templates created');
+    }
+    if (createdTemplates > 0 || updatedTemplates > 0) {
+      console.log(
+        `Default message templates synced (${createdTemplates} creadas, ${updatedTemplates} actualizadas)`,
+      );
     }
 
     const existingSettings = await settingsRepo.findOne({ where: { id: 1 } });
