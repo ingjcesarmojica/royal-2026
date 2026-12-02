@@ -51,6 +51,10 @@ services:
       SEED_ON_BOOT: "true"
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@royalcrm.com}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
+      # Sesiones de WhatsApp de cada vendedor (QR). Volumen persistente para no re-escanear.
+      WHATSAPP_SESSION_DIR: /app/sessions
+    volumes:
+      - whatsapp_sessions:/app/sessions
     ports:
       - "3002:3001"
 
@@ -73,3 +77,4 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  whatsapp_sessions:

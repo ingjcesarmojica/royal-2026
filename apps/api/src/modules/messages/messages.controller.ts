@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Put, Body, Param, UseGuards, Req } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { MessagesService } from './messages.service';
+import { BaileysService } from './channels/baileys.service';
 import { CreateMessageDto } from './dto/create-message.dto';
 import { MessageStatus } from './entities/message.entity';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -10,7 +11,10 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 @UseGuards(JwtAuthGuard)
 @Controller('messages')
 export class MessagesController {
-  constructor(private messagesService: MessagesService) {}
+  constructor(
+    private messagesService: MessagesService,
+    private baileysService: BaileysService,
+  ) {}
 
   @Post()
   @ApiOperation({ summary: 'Create a new message' })
@@ -46,5 +50,31 @@ export class MessagesController {
   @ApiOperation({ summary: 'Get messaging channels configuration status' })
   async getChannelsStatus() {
     return this.messagesService.getChannelsStatus();
+  }
+
+  @Get('whatsapp/status')
+  @ApiOperation({ summary: 'WhatsApp session status of the current user' })
+  async whatsappStatus(@Req() req: any) {
+    return this.baileysService.getInfo(req.user.id) || { userId: req.user.id, status: 'cerrado' };
+  }
+
+  @Post('whatsapp/connect')
+  @ApiOperation({ summary: 'Connect the WhatsApp of the current user (returns QR)' })
+  async whatsappConnect(@Req() req: any) {
+    return this.baileysService.connect(req.user.id);
+  }
+
+  @Get('whatsapp/qr')
+  @ApiOperation({ summary: 'Get the QR to link the WhatsApp of the current user' })
+  async whatsappQr(@Req() req: any) {
+    const info = await this.baileysService.connect(req.user.id);
+    return { status: info.status, qr: info.qr, phone: info.phone };
+  }
+
+  @Post('whatsapp/disconnect')
+  @ApiOperation({ summary: 'Disconnect the WhatsApp of the current user' })
+  async whatsappDisconnect(@Req() req: any) {
+    await this.baileysService.disconnect(req.user.id);
+    return { status: 'cerrado' };
   }
 }

@@ -25,6 +25,7 @@ import {
   Image as ImageIcon,
   Mic,
   AlertCircle,
+  QrCode,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { openWhatsApp } from '@/lib/whatsapp';
@@ -98,6 +99,12 @@ export default function CustomersPage() {
   const chatEndRef = useRef<HTMLDivElement>(null);
   const [waModal, setWaModal] = useState<Customer | null>(null);
   const [waMessage, setWaMessage] = useState('');
+  const [waConfigured, setWaConfigured] = useState<boolean | null>(null);
+  const [connectWa, setConnectWa] = useState(false);
+  const [waQr, setWaQr] = useState('');
+  const [waStatus, setWaStatus] = useState('cerrado');
+  const [waPhone, setWaPhone] = useState('');
+  const [loadingQr, setLoadingQr] = useState(false);
 
   useEffect(() => {
     if (contactModal && contactIsHtml && contactBodyRef.current) {
@@ -280,6 +287,36 @@ export default function CustomersPage() {
     ];
   };
 
+  const refreshWaQr = async () => {
+    setLoadingQr(true);
+    try {
+      const res = await api.get('/messages/whatsapp/qr');
+      setWaStatus(res.data?.status || 'cerrado');
+      setWaQr(res.data?.qr || '');
+      setWaPhone(res.data?.phone || '');
+    } catch {
+      setWaStatus('cerrado');
+      setWaQr('');
+    } finally {
+      setLoadingQr(false);
+    }
+  };
+
+  const openConnectWa = () => {
+    setConnectWa(true);
+    setWaQr('');
+    setWaStatus('inicializando');
+    refreshWaQr();
+  };
+
+  useEffect(() => {
+    if (!connectWa || waStatus === 'conectado') return;
+    const id = setInterval(() => {
+      refreshWaQr();
+    }, 3000);
+    return () => clearInterval(id);
+  }, [connectWa, waStatus]);
+
   const openContact = async (customer: Customer, channel: 'whatsapp' | 'email') => {
     setMenuOpenId(null);
     setContactMessage('');
@@ -295,6 +332,10 @@ export default function CustomersPage() {
     if (channel === 'whatsapp') {
       setChatMessages([]);
       loadChat(customer.id);
+      api
+        .get('/messages/channels/status')
+        .then((r) => setWaConfigured(Boolean(r.data?.whatsapp?.configured)))
+        .catch(() => setWaConfigured(null));
       api
         .get('/quotes', { params: { customerId: customer.id } })
         .then((r) => setContactQuotes(r.data || []))
@@ -1059,6 +1100,80 @@ export default function CustomersPage() {
           </div>
         )}
 
+        {/* Conectar mi WhatsApp (QR por vendedor) */}
+        {connectWa && (
+          <div
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+            onClick={() => setConnectWa(false)}
+          >
+            <div
+              className="bg-card rounded-3xl border border-border w-full max-w-sm shadow-2xl overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between p-5 border-b border-border bg-gradient-to-r from-green-500/15 via-green-500/5 to-transparent">
+                <h2 className="text-lg font-bold text-card-foreground flex items-center gap-2">
+                  <QrCode className="w-5 h-5 text-green-600" /> Conectar mi WhatsApp
+                </h2>
+                <button
+                  onClick={() => setConnectWa(false)}
+                  className="p-2 rounded-lg hover:bg-muted transition-colors"
+                >
+                  <X className="w-5 h-5 text-muted-foreground" />
+                </button>
+              </div>
+
+              <div className="p-5 flex flex-col items-center gap-3">
+                {waStatus === 'conectado' ? (
+                  <>
+                    <div className="w-14 h-14 rounded-full bg-green-500/15 flex items-center justify-center">
+                      <Check className="w-7 h-7 text-green-600" />
+                    </div>
+                    <p className="font-semibold text-card-foreground">WhatsApp conectado</p>
+                    {waPhone && <p className="text-sm text-muted-foreground">Número: +{waPhone}</p>}
+                    <p className="text-xs text-muted-foreground text-center">
+                      Ya puedes enviar mensajes desde tu propio número.
+                    </p>
+                    <button
+                      onClick={async () => {
+                        await api.post('/messages/whatsapp/disconnect');
+                        setWaQr('');
+                        setWaPhone('');
+                        setWaStatus('cerrado');
+                        refreshWaQr();
+                      }}
+                      className="mt-2 px-4 py-2 text-sm border border-border rounded-xl hover:bg-muted transition-colors"
+                    >
+                      Desvincular
+                    </button>
+                  </>
+                ) : waQr ? (
+                  <>
+                    <img
+                      src={waQr}
+                      alt="Código QR"
+                      className="w-56 h-56 rounded-xl border border-border bg-white p-2"
+                    />
+                    <p className="text-sm text-card-foreground text-center">
+                      Escanea este QR en WhatsApp → <strong>Dispositivos vinculados</strong>
+                    </p>
+                    <p className="text-xs text-muted-foreground text-center">
+                      Solo una vez; la sesión queda guardada para los próximos envíos.
+                    </p>
+                  </>
+                ) : (
+                  <div className="py-8 flex flex-col items-center gap-2">
+                    {loadingQr ? (
+                      <div className="w-6 h-6 border-2 border-primary/20 border-t-primary rounded-full animate-spin" />
+                    ) : (
+                      <p className="text-sm text-muted-foreground">Generando código QR...</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Contact Modal */}
         {contactModal && (
           <div
@@ -1103,6 +1218,15 @@ export default function CustomersPage() {
                     </p>
                   </div>
                 </div>
+                {contactModal.channel === 'whatsapp' && (
+                  <button
+                    onClick={openConnectWa}
+                    className="p-2 rounded-lg hover:bg-muted transition-colors"
+                    title="Conectar mi WhatsApp"
+                  >
+                    <QrCode className="w-5 h-5 text-muted-foreground" />
+                  </button>
+                )}
                 <button
                   onClick={() => setContactModal(null)}
                   className="p-2 rounded-lg hover:bg-muted transition-colors"

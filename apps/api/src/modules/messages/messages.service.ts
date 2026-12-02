@@ -12,6 +12,7 @@ import { CreateMessageDto } from './dto/create-message.dto';
 import { Customer } from '../customers/entities/customer.entity';
 import { MessageTemplate } from './templates/entities/message-template.entity';
 import { WhatsAppService } from './channels/whatsapp.service';
+import { BaileysService } from './channels/baileys.service';
 import { EmailService } from './channels/email.service';
 import { randomUUID } from 'crypto';
 
@@ -27,6 +28,7 @@ export class MessagesService {
     @InjectRepository(MessageTemplate)
     private templatesRepository: Repository<MessageTemplate>,
     private whatsappService: WhatsAppService,
+    private baileysService: BaileysService,
     private emailService: EmailService,
   ) {}
 
@@ -95,7 +97,7 @@ export class MessagesService {
       return this.messagesRepository.findOne({ where: { id: saved.id } }) as Promise<Message>;
     }
 
-    return this.dispatch(saved, customer, content, template);
+    return this.dispatch(saved, customer, content, template, user?.id);
   }
 
   private async dispatch(
@@ -103,6 +105,7 @@ export class MessagesService {
     customer: Customer,
     content: string,
     template: MessageTemplate | null,
+    userId?: string,
   ): Promise<Message> {
     try {
       const rendered = this.renderTemplate(content, customer, template);
@@ -117,13 +120,26 @@ export class MessagesService {
           ? message.payload.attachments
           : [];
         const results: any[] = [];
-        for (const att of waAttachments) {
-          const mediaId = await this.whatsappService.uploadMedia(att);
-          const kind = this.whatsappService.mediaKind(att?.contentType);
-          results.push(await this.whatsappService.sendMedia(customer.phone, mediaId, kind));
-        }
-        if (rendered) {
-          results.push(await this.whatsappService.sendText(customer.phone, rendered));
+        if (userId && this.baileysService.isConnected(userId)) {
+          // Envío desde el WhatsApp propio del vendedor (sesión vinculada con QR)
+          for (const att of waAttachments) {
+            results.push(
+              await this.baileysService.sendMedia(userId, customer.phone, att, rendered || undefined),
+            );
+          }
+          if (rendered && waAttachments.length === 0) {
+            results.push(await this.baileysService.sendText(userId, customer.phone, rendered));
+          }
+        } else {
+          // Envío con el número de la empresa (Meta Cloud API)
+          for (const att of waAttachments) {
+            const mediaId = await this.whatsappService.uploadMedia(att);
+            const kind = this.whatsappService.mediaKind(att?.contentType);
+            results.push(await this.whatsappService.sendMedia(customer.phone, mediaId, kind));
+          }
+          if (rendered) {
+            results.push(await this.whatsappService.sendText(customer.phone, rendered));
+          }
         }
         providerResponse = results;
       } else {

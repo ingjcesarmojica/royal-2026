@@ -8,6 +8,7 @@ import { MessagesController } from './messages.controller';
 import { TemplatesService } from './templates/templates.service';
 import { TemplatesController } from './templates/templates.controller';
 import { WhatsAppService } from './channels/whatsapp.service';
+import { BaileysService } from './channels/baileys.service';
 import { EmailService } from './channels/email.service';
 
 @Module({
@@ -17,6 +18,7 @@ import { EmailService } from './channels/email.service';
     MessagesService,
     TemplatesService,
     WhatsAppService,
+    BaileysService,
     EmailService,
   ],
   exports: [MessagesService],

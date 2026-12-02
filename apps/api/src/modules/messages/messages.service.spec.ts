@@ -10,7 +10,7 @@ describe('MessagesService', () => {
     find: jest.fn(),
     createQueryBuilder: jest.fn(),
   };
-  const customersRepository = { findOne: jest.fn() };
+  const customersRepository = { findOne: jest.fn(), save: jest.fn() };
   const templatesRepository = { findOne: jest.fn() };
   const whatsappService = { configured: false, sendText: jest.fn() };
   const emailService = { provider: 'smtp', send: jest.fn() };
@@ -33,6 +33,7 @@ describe('MessagesService', () => {
       customersRepository as any,
       templatesRepository as any,
       whatsappService as any,
+      { isConnected: () => false } as any,
       emailService as any,
     );
   });
