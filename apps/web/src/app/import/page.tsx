@@ -27,6 +27,16 @@ interface ImportJob {
   createdAt: string;
 }
 
+// Palabras clave para autodetectar columnas del CSV cuando el mapeo manual va vacío
+const AUTO_MAP_KEYWORDS: Record<string, string[]> = {
+  fullName: ['nombre completo', 'nombre', 'responsable', 'contacto'],
+  company: ['empresa', 'casino', 'compania', 'razon social'],
+  email: ['email', 'correo', 'mail'],
+  phone: ['telefono', 'tel', 'celular', 'movil'],
+  address: ['direccion', 'address'],
+  notes: ['notas', 'nota', 'marcas', 'observaciones'],
+};
+
 export default function ImportPage() {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -91,15 +101,28 @@ export default function ImportPage() {
         return obj;
       });
 
-      // Resolver el mapeo contra los encabezados reales (ignorando mayúsculas y espacios)
-      const resolveColumn = (value: string) => {
+      // Resolver el mapeo contra los encabezados reales (ignorando mayúsculas y espacios).
+      // Si el campo se dejó vacío, se autodetecta por palabras clave del encabezado.
+      const resolveColumn = (value: string, field: string) => {
         const target = value.trim().toLowerCase();
-        if (!target) return '';
-        return headers.find((h) => h.trim().toLowerCase() === target) || value.trim();
+        if (target) {
+          return headers.find((h) => h.trim().toLowerCase() === target) || value.trim();
+        }
+        const keywords = AUTO_MAP_KEYWORDS[field] || [];
+        const detected = headers.find((h) => {
+          const clean = h.trim().toLowerCase();
+          return keywords.some((k) => clean === k || clean.includes(k));
+        });
+        return detected ? detected.trim() : '';
       };
       const resolvedMapping = Object.fromEntries(
-        Object.entries(columnMapping).map(([field, column]) => [field, resolveColumn(column)]),
+        Object.entries(columnMapping).map(([field, column]) => [field, resolveColumn(column, field)]),
       );
+
+      if (!Object.values(resolvedMapping).some(Boolean)) {
+        toast.error('No se detectaron columnas en el CSV. Revisa el mapeo de columnas.');
+        return;
+      }
 
       const response = await api.post('/import/csv', {
         fileName: file.name,
