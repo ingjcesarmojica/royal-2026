@@ -12,6 +12,7 @@ import {
   FileSpreadsheet,
   ArrowRight,
   AlertCircle,
+  ChevronDown,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -22,6 +23,7 @@ interface ImportJob {
   totalRows: number;
   successRows: number;
   errorRows: number;
+  errorLog?: { row: number; message: string; data: any }[];
   createdAt: string;
 }
 
@@ -39,6 +41,7 @@ export default function ImportPage() {
     address: '',
     notes: '',
   });
+  const [expandedJob, setExpandedJob] = useState<string | null>(null);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -88,13 +91,32 @@ export default function ImportPage() {
         return obj;
       });
 
+      // Resolver el mapeo contra los encabezados reales (ignorando mayúsculas y espacios)
+      const resolveColumn = (value: string) => {
+        const target = value.trim().toLowerCase();
+        if (!target) return '';
+        return headers.find((h) => h.trim().toLowerCase() === target) || value.trim();
+      };
+      const resolvedMapping = Object.fromEntries(
+        Object.entries(columnMapping).map(([field, column]) => [field, resolveColumn(column)]),
+      );
+
       const response = await api.post('/import/csv', {
         fileName: file.name,
         data,
-        columnMapping,
+        columnMapping: resolvedMapping,
       });
 
-      toast.success(`Importación completada: ${response.data.successRows} éxitos, ${response.data.errorRows} errores`);
+      const firstError = response.data?.errorLog?.[0]?.message;
+      if (response.data?.errorRows > 0) {
+        toast.error(
+          `Importación: ${response.data.successRows} OK, ${response.data.errorRows} errores${
+            firstError ? ` — ${firstError}` : ''
+          }`,
+        );
+      } else {
+        toast.success(`Importación completada: ${response.data.successRows} éxitos, 0 errores`);
+      }
       loadJobs();
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Error al importar');
@@ -219,8 +241,9 @@ export default function ImportPage() {
                 jobs.map((job) => (
                   <div
                     key={job.id}
-                    className="flex items-center justify-between p-4 bg-background rounded-xl border border-border hover:border-primary/30 transition-colors"
+                    className="p-4 bg-background rounded-xl border border-border hover:border-primary/30 transition-colors"
                   >
+                    <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center">
                         <FileText className="w-5 h-5 text-muted-foreground" />
@@ -258,7 +281,33 @@ export default function ImportPage() {
                           <XCircle className="w-4 h-4 text-red-600 dark:text-red-400" />
                         </div>
                       )}
+                      {job.errorRows > 0 && (
+                        <button
+                          onClick={() => setExpandedJob(expandedJob === job.id ? null : job.id)}
+                          className="p-1.5 rounded-lg border border-border hover:border-primary/40 transition-colors"
+                          aria-label="Ver detalle de errores"
+                        >
+                          <ChevronDown
+                            className={`w-4 h-4 text-muted-foreground transition-transform ${expandedJob === job.id ? 'rotate-180' : ''}`}
+                          />
+                        </button>
+                      )}
                     </div>
+                    </div>
+                    {expandedJob === job.id && job.errorRows > 0 && (
+                      <div className="mt-3 pt-3 border-t border-border max-h-60 overflow-y-auto space-y-1">
+                        {(job.errorLog || []).length === 0 ? (
+                          <p className="text-xs text-muted-foreground">Sin detalle de errores.</p>
+                        ) : (
+                          (job.errorLog || []).map((err, idx) => (
+                            <p key={idx} className="text-xs text-card-foreground">
+                              <span className="font-semibold text-red-600 dark:text-red-400">Fila {err.row}:</span>{' '}
+                              {err.message}
+                            </p>
+                          ))
+                        )}
+                      </div>
+                    )}
                   </div>
                 ))
               )}
