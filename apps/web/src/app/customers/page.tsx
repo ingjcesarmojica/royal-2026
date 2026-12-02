@@ -1051,26 +1051,37 @@ export default function CustomersPage() {
               }`}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between p-6 border-b border-border">
-                <div>
-                  <h2 className="text-xl font-bold text-card-foreground flex items-center gap-2">
-                    {contactModal.channel === 'whatsapp' ? (
-                      <>
-                        <MessageCircle className="w-5 h-5 text-green-500" /> Enviar WhatsApp
-                      </>
-                    ) : (
-                      <>
-                        <Mail className="w-5 h-5 text-blue-500" /> Enviar Email
-                      </>
-                    )}
-                  </h2>
-                  <p className="text-sm text-muted-foreground mt-0.5">
-                    {contactModal.customer.fullName}
-                    {' · '}
-                    {contactModal.channel === 'whatsapp'
-                      ? contactModal.customer.phone || 'Sin teléfono'
-                      : contactModal.customer.email || 'Sin email'}
-                  </p>
+              <div
+                className={`flex items-center justify-between p-5 border-b border-border ${
+                  contactModal.channel === 'whatsapp'
+                    ? 'bg-gradient-to-r from-green-500/15 via-green-500/5 to-transparent'
+                    : ''
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  {contactModal.channel === 'whatsapp' && (
+                    <div className="w-10 h-10 rounded-full bg-green-500/20 flex items-center justify-center flex-shrink-0">
+                      <MessageCircle className="w-5 h-5 text-green-600" />
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <h2 className="text-lg font-bold text-card-foreground flex items-center gap-2 truncate">
+                      {contactModal.channel === 'whatsapp' ? (
+                        <>Enviar WhatsApp</>
+                      ) : (
+                        <>
+                          <Mail className="w-5 h-5 text-blue-500" /> Enviar Email
+                        </>
+                      )}
+                    </h2>
+                    <p className="text-sm text-muted-foreground truncate">
+                      {contactModal.customer.fullName}
+                      {' · '}
+                      {contactModal.channel === 'whatsapp'
+                        ? contactModal.customer.phone || 'Sin teléfono'
+                        : contactModal.customer.email || 'Sin email'}
+                    </p>
+                  </div>
                 </div>
                 <button
                   onClick={() => setContactModal(null)}
