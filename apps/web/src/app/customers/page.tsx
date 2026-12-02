@@ -24,8 +24,10 @@ import {
   FileText,
   Image as ImageIcon,
   Mic,
+  AlertCircle,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { openWhatsApp } from '@/lib/whatsapp';
 
 interface Customer {
   id: string;
@@ -85,6 +87,8 @@ export default function CustomersPage() {
   const [chatMessages, setChatMessages] = useState<any[]>([]);
   const [loadingChat, setLoadingChat] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const [waModal, setWaModal] = useState<Customer | null>(null);
+  const [waMessage, setWaMessage] = useState('');
 
   useEffect(() => {
     if (contactModal && contactIsHtml && contactBodyRef.current) {
@@ -242,6 +246,21 @@ export default function CustomersPage() {
       setLoadingChat(false);
       setTimeout(() => chatEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 80);
     }
+  };
+
+  const openWhatsAppChat = (customer: Customer) => {
+    setMenuOpenId(null);
+    setWaMessage('');
+    setWaModal(customer);
+  };
+
+  const quickMessages = (customer: Customer): string[] => {
+    const name = String(customer.fullName || '').split(' ')[0] || 'hola';
+    return [
+      `Hola ${name}, ¿cómo estás? Te escribo de Royal Gaming.`,
+      `Hola ${name}, te comparto la cotización que preparamos para ${customer.company || 'tu casino'}. ¿La revisamos?`,
+      `Hola ${name}, quería hacerte seguimiento a nuestra propuesta. ¿Te gustaría que agendemos una llamada?`,
+    ];
   };
 
   const openContact = async (customer: Customer, channel: 'whatsapp' | 'email') => {
@@ -618,10 +637,16 @@ export default function CustomersPage() {
                               <Pencil className="w-4 h-4" /> Editar
                             </button>
                             <button
+                              onClick={(e) => { e.stopPropagation(); openWhatsAppChat(customer); }}
+                              className="w-full flex items-center gap-2 px-4 py-2 text-sm hover:bg-muted transition-colors text-card-foreground"
+                            >
+                              <MessageCircle className="w-4 h-4 text-green-600" /> Abrir en mi WhatsApp
+                            </button>
+                            <button
                               onClick={(e) => { e.stopPropagation(); openContact(customer, 'whatsapp'); }}
                               className="w-full flex items-center gap-2 px-4 py-2 text-sm hover:bg-muted transition-colors text-card-foreground"
                             >
-                              <MessageCircle className="w-4 h-4 text-green-500" /> Enviar WhatsApp
+                              <MessageCircle className="w-4 h-4 text-green-500" /> Enviar WhatsApp (número empresa)
                             </button>
                             <button
                               onClick={(e) => { e.stopPropagation(); openContact(customer, 'email'); }}
@@ -923,6 +948,92 @@ export default function CustomersPage() {
                     Asignar
                   </button>
                 </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* WhatsApp directo: cada vendedor envía desde su propio número */}
+        {waModal && (
+          <div
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+            onClick={() => setWaModal(null)}
+          >
+            <div
+              className="bg-card rounded-3xl border border-border w-full max-w-md shadow-2xl overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center gap-3 p-5 border-b border-border bg-gradient-to-r from-green-500/15 via-green-500/5 to-transparent">
+                <div className="w-11 h-11 rounded-full bg-green-500/20 flex items-center justify-center">
+                  <MessageCircle className="w-5 h-5 text-green-600" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-card-foreground truncate">{waModal.fullName}</p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {waModal.company || 'Sin empresa'} · {waModal.phone || 'Sin teléfono'}
+                  </p>
+                </div>
+                <button
+                  onClick={() => setWaModal(null)}
+                  className="p-2 rounded-lg hover:bg-muted transition-colors"
+                >
+                  <X className="w-5 h-5 text-muted-foreground" />
+                </button>
+              </div>
+
+              <div className="p-5 space-y-3">
+                <div className="flex flex-wrap gap-1.5">
+                  {['Saludo', 'Cotización', 'Seguimiento'].map((label, i) => (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => setWaMessage(quickMessages(waModal)[i])}
+                      className="px-3 py-1.5 text-xs font-medium border border-border rounded-full hover:bg-muted transition-colors text-card-foreground"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                <textarea
+                  placeholder={`Hola ${String(waModal.fullName || '').split(' ')[0]}, ...`}
+                  value={waMessage}
+                  onChange={(e) => setWaMessage(e.target.value)}
+                  rows={5}
+                  className="w-full px-4 py-3 bg-background border border-border rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-green-500/50 resize-none"
+                />
+
+                <div className="flex items-start gap-2 p-3 bg-green-500/10 rounded-2xl">
+                  <AlertCircle className="w-4 h-4 text-green-600 mt-0.5 flex-shrink-0" />
+                  <p className="text-xs text-green-700 dark:text-green-400">
+                    Se abrirá tu WhatsApp con el mensaje listo. Solo pulsa <strong>Enviar</strong> en tu
+                    teléfono.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 px-5 pb-5">
+                <button
+                  type="button"
+                  onClick={() => setWaModal(null)}
+                  className="px-5 py-2.5 text-sm font-medium border border-border rounded-xl hover:bg-muted transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (openWhatsApp(waModal.phone, waMessage)) {
+                      toast.success('Abriendo WhatsApp...');
+                      setWaModal(null);
+                    } else {
+                      toast.error('El cliente no tiene teléfono válido');
+                    }
+                  }}
+                  className="px-5 py-2.5 text-sm font-medium gradient-primary text-white rounded-xl hover:shadow-royal transition-all duration-300 inline-flex items-center gap-2"
+                >
+                  <Send className="w-4 h-4" /> Abrir en WhatsApp
+                </button>
               </div>
             </div>
           </div>
