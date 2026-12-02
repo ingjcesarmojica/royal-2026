@@ -48,6 +48,15 @@ interface UserOption {
   role?: string;
 }
 
+/** Convierte HTML a texto plano para mostrarlo en las burbujas del chat */
+const toPlainText = (value: string): string =>
+  String(value || '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+
 export default function CustomersPage() {
   const router = useRouter();
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -239,7 +248,15 @@ export default function CustomersPage() {
     setLoadingChat(true);
     try {
       const res = await api.get(`/messages/customer/${customerId}`);
-      setChatMessages(Array.isArray(res.data) ? res.data : []);
+      const list: any[] = Array.isArray(res.data) ? res.data : [];
+      setChatMessages(
+        list
+          .filter((m) => m.channel === 'whatsapp')
+          .map((m) => ({
+            ...m,
+            payload: { ...m.payload, content: toPlainText(m.payload?.content) },
+          })),
+      );
     } catch {
       setChatMessages([]);
     } finally {
@@ -637,16 +654,16 @@ export default function CustomersPage() {
                               <Pencil className="w-4 h-4" /> Editar
                             </button>
                             <button
-                              onClick={(e) => { e.stopPropagation(); openWhatsAppChat(customer); }}
-                              className="w-full flex items-center gap-2 px-4 py-2 text-sm hover:bg-muted transition-colors text-card-foreground"
-                            >
-                              <MessageCircle className="w-4 h-4 text-green-600" /> Abrir en mi WhatsApp
-                            </button>
-                            <button
                               onClick={(e) => { e.stopPropagation(); openContact(customer, 'whatsapp'); }}
                               className="w-full flex items-center gap-2 px-4 py-2 text-sm hover:bg-muted transition-colors text-card-foreground"
                             >
-                              <MessageCircle className="w-4 h-4 text-green-500" /> Enviar WhatsApp (número empresa)
+                              <MessageCircle className="w-4 h-4 text-green-600" /> Enviar mensaje por WhatsApp
+                            </button>
+                            <button
+                              onClick={(e) => { e.stopPropagation(); openWhatsAppChat(customer); }}
+                              className="w-full flex items-center gap-2 px-4 py-2 text-sm hover:bg-muted transition-colors text-card-foreground"
+                            >
+                              <Send className="w-4 h-4 text-muted-foreground" /> Usar interfaz de WhatsApp Web
                             </button>
                             <button
                               onClick={(e) => { e.stopPropagation(); openContact(customer, 'email'); }}
@@ -973,6 +990,9 @@ export default function CustomersPage() {
                     {waModal.company || 'Sin empresa'} · {waModal.phone || 'Sin teléfono'}
                   </p>
                 </div>
+                <span className="px-2 py-0.5 text-[10px] font-semibold bg-green-500/15 text-green-700 dark:text-green-400 rounded-full whitespace-nowrap">
+                  WhatsApp Web
+                </span>
                 <button
                   onClick={() => setWaModal(null)}
                   className="p-2 rounded-lg hover:bg-muted transition-colors"
@@ -1006,8 +1026,8 @@ export default function CustomersPage() {
                 <div className="flex items-start gap-2 p-3 bg-green-500/10 rounded-2xl">
                   <AlertCircle className="w-4 h-4 text-green-600 mt-0.5 flex-shrink-0" />
                   <p className="text-xs text-green-700 dark:text-green-400">
-                    Se abrirá tu WhatsApp con el mensaje listo. Solo pulsa <strong>Enviar</strong> en tu
-                    teléfono.
+                    Se abrirá <strong>WhatsApp Web</strong> con el mensaje listo y se enviará desde{' '}
+                    <strong>tu propio número</strong>. Solo pulsa <strong>Enviar</strong>.
                   </p>
                 </div>
               </div>
