@@ -21,7 +21,7 @@ export class WhatsAppService {
 
     const baseUrl = this.config.get('WHATSAPP_API_URL', 'https://graph.facebook.com/v18.0');
     const phoneId = this.config.get('WHATSAPP_PHONE_NUMBER_ID');
-    const phone = to.replace(/\D/g, '');
+    const phone = this.normalizePhone(to);
 
     if (phone.length < 7) {
       throw new Error(`Número de WhatsApp inválido: "${to}"`);
@@ -47,6 +47,24 @@ export class WhatsAppService {
     }
 
     return res.body;
+  }
+
+  /**
+   * Normaliza el teléfono a formato internacional (solo dígitos).
+   * Si el número tiene 10 dígitos (Colombia) le antepone el código de país
+   * por defecto (WHATSAPP_DEFAULT_COUNTRY_CODE, 57). Así el vendedor no
+   * tiene que escribir el +57 a mano.
+   */
+  private normalizePhone(to: string): string {
+    const digits = String(to || '').replace(/\D/g, '');
+    if (!digits) return '';
+    const countryCode = String(this.config.get('WHATSAPP_DEFAULT_COUNTRY_CODE', '57')).replace(
+      /\D/g,
+      '',
+    );
+    if (countryCode && digits.startsWith(countryCode)) return digits;
+    if (countryCode && digits.length === 10) return `${countryCode}${digits}`;
+    return digits;
   }
 
   /** Tipo de mensaje de WhatsApp según el MIME del adjunto */
@@ -112,7 +130,7 @@ export class WhatsAppService {
 
     const baseUrl = this.config.get('WHATSAPP_API_URL', 'https://graph.facebook.com/v18.0');
     const phoneId = this.config.get('WHATSAPP_PHONE_NUMBER_ID');
-    const phone = to.replace(/\D/g, '');
+    const phone = this.normalizePhone(to);
     if (phone.length < 7) {
       throw new Error(`Número de WhatsApp inválido: "${to}"`);
     }
