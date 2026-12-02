@@ -22,6 +22,8 @@ import {
   MessageCircle,
   Send,
   FileText,
+  Image as ImageIcon,
+  Mic,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -80,6 +82,9 @@ export default function CustomersPage() {
     { filename: string; content: string; contentType: string }[]
   >([]);
   const [attaching, setAttaching] = useState(false);
+  const [chatMessages, setChatMessages] = useState<any[]>([]);
+  const [loadingChat, setLoadingChat] = useState(false);
+  const chatEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (contactModal && contactIsHtml && contactBodyRef.current) {
@@ -226,6 +231,19 @@ export default function CustomersPage() {
     }
   };
 
+  const loadChat = async (customerId: string) => {
+    setLoadingChat(true);
+    try {
+      const res = await api.get(`/messages/customer/${customerId}`);
+      setChatMessages(Array.isArray(res.data) ? res.data : []);
+    } catch {
+      setChatMessages([]);
+    } finally {
+      setLoadingChat(false);
+      setTimeout(() => chatEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 80);
+    }
+  };
+
   const openContact = async (customer: Customer, channel: 'whatsapp' | 'email') => {
     setMenuOpenId(null);
     setContactMessage('');
@@ -238,6 +256,15 @@ export default function CustomersPage() {
     setContactTemplates([]);
     setContactQuotes([]);
     setContactModal({ customer, channel });
+    if (channel === 'whatsapp') {
+      setChatMessages([]);
+      loadChat(customer.id);
+      api
+        .get('/quotes', { params: { customerId: customer.id } })
+        .then((r) => setContactQuotes(r.data || []))
+        .catch(() => setContactQuotes([]));
+      return;
+    }
     if (channel === 'email') {
       try {
         const [tplRes, qRes] = await Promise.all([
@@ -381,14 +408,13 @@ export default function CustomersPage() {
       channel === 'email' && contactBodyRef.current
         ? contactBodyRef.current.innerHTML.trim()
         : contactMessage.trim();
-    if (!body) return;
+    if (!body && !(channel === 'whatsapp' && contactAttachments.length > 0)) return;
     setSendingMessage(true);
     try {
       const payload: Record<string, any> = { content: body };
       if (channel === 'email' && contactSubject.trim()) payload.subject = contactSubject;
       if (channel === 'email' && contactIsHtml) payload.html = true;
-      if (channel === 'email' && contactAttachments.length)
-        payload.attachments = contactAttachments;
+      if (contactAttachments.length) payload.attachments = contactAttachments;
       if (channel === 'email' && contactSelectedTemplate)
         payload.templateId = Number(contactSelectedTemplate);
 
@@ -404,9 +430,15 @@ export default function CustomersPage() {
         toast.error(`No se pudo enviar: ${sent.payload?.error || 'error desconocido'}`, { duration: 6000 });
       } else {
         toast.success(channel === 'whatsapp' ? 'Mensaje enviado por WhatsApp' : 'Email enviado exitosamente');
-        setContactModal(null);
         setContactMessage('');
         setContactSubject('');
+        if (channel === 'whatsapp') {
+          setContactAttachments([]);
+          setContactSelectedQuote('');
+          await loadChat(customer.id);
+        } else {
+          setContactModal(null);
+        }
       }
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Error al enviar mensaje');
@@ -903,7 +935,9 @@ export default function CustomersPage() {
             onClick={() => !sendingMessage && setContactModal(null)}
           >
             <div
-              className="bg-card rounded-2xl border border-border w-full max-w-md shadow-2xl"
+              className={`bg-card rounded-2xl border border-border w-full shadow-2xl flex flex-col ${
+                contactModal.channel === 'whatsapp' ? 'max-w-lg h-[80vh]' : 'max-w-md'
+              }`}
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between p-6 border-b border-border">
@@ -934,6 +968,157 @@ export default function CustomersPage() {
                   <X className="w-5 h-5 text-muted-foreground" />
                 </button>
               </div>
+              {contactModal.channel === 'whatsapp' && (
+                <>
+                  <div className="flex-1 overflow-y-auto px-4 py-4 space-y-2 bg-muted/30">
+                    {loadingChat ? (
+                      <div className="flex justify-center py-8">
+                        <div className="w-6 h-6 border-2 border-primary/20 border-t-primary rounded-full animate-spin" />
+                      </div>
+                    ) : chatMessages.length === 0 ? (
+                      <div className="text-center py-10">
+                        <MessageCircle className="w-10 h-10 text-muted-foreground mx-auto mb-2 opacity-40" />
+                        <p className="text-sm text-muted-foreground">Aún no hay mensajes con este cliente.</p>
+                        <p className="text-xs text-muted-foreground mt-1">Escribe el primero 👇</p>
+                      </div>
+                    ) : (
+                      chatMessages.map((m) => {
+                        const out = m.direction === 'out';
+                        return (
+                          <div key={m.id} className={`flex ${out ? 'justify-end' : 'justify-start'}`}>
+                            <div
+                              className={`max-w-[80%] px-3 py-2 rounded-2xl text-sm shadow-sm ${
+                                out
+                                  ? 'bg-green-600 text-white rounded-br-md'
+                                  : 'bg-card text-card-foreground border border-border rounded-bl-md'
+                              }`}
+                            >
+                              <p className="whitespace-pre-wrap break-words">
+                                {m.payload?.content || (m.payload?.attachments?.length ? '📎 Adjunto' : '')}
+                              </p>
+                              <p
+                                className={`text-[10px] mt-1 text-right ${
+                                  out ? 'text-green-100' : 'text-muted-foreground'
+                                }`}
+                              >
+                                {new Date(m.createdAt).toLocaleTimeString('es-CO', {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                                {out ? ' ✓' : ''}
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                    <div ref={chatEndRef} />
+                  </div>
+                  <div className="p-3 border-t border-border space-y-2">
+                    {contactAttachments.length > 0 && (
+                      <ul className="flex flex-wrap gap-1.5">
+                        {contactAttachments.map((a, i) => (
+                          <li
+                            key={i}
+                            className="flex items-center gap-1 px-2 py-1 bg-muted rounded-lg text-xs"
+                          >
+                            <span className="truncate max-w-[140px] text-card-foreground">{a.filename}</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setContactAttachments((prev) => prev.filter((_, idx) => idx !== i))
+                              }
+                              className="text-red-500"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <div className="flex items-end gap-2">
+                      <textarea
+                        placeholder="Escribe tu mensaje..."
+                        value={contactMessage}
+                        onChange={(e) => setContactMessage(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && !e.shiftKey) {
+                            e.preventDefault();
+                            handleSendMessage();
+                          }
+                        }}
+                        rows={1}
+                        className="flex-1 px-3 py-2.5 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none max-h-32"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleSendMessage}
+                        disabled={sendingMessage || (!contactMessage.trim() && contactAttachments.length === 0)}
+                        className="p-2.5 gradient-primary text-white rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
+                        title="Enviar"
+                      >
+                        {sendingMessage ? (
+                          <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                        ) : (
+                          <Send className="w-4 h-4" />
+                        )}
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-border rounded-lg hover:bg-muted cursor-pointer">
+                        <ImageIcon className="w-3.5 h-3.5 text-purple-500" /> Imagen
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          onChange={handleFileAttach}
+                          className="hidden"
+                        />
+                      </label>
+                      <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-border rounded-lg hover:bg-muted cursor-pointer">
+                        <Mic className="w-3.5 h-3.5 text-orange-500" /> Audio
+                        <input
+                          type="file"
+                          accept="audio/*"
+                          multiple
+                          onChange={handleFileAttach}
+                          className="hidden"
+                        />
+                      </label>
+                      {contactQuotes.length > 0 && (
+                        <div className="flex items-center gap-1.5">
+                          <select
+                            value={contactSelectedQuote}
+                            onChange={(e) => setContactSelectedQuote(e.target.value)}
+                            className="px-2 py-1.5 bg-background border border-border rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-primary/50 max-w-[170px]"
+                          >
+                            <option value="">Cotización...</option>
+                            {contactQuotes.map((q) => (
+                              <option key={q.id} value={String(q.id)}>
+                                {q.title || 'Cotización'} · ${Number(q.total || 0).toLocaleString()}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            onClick={attachQuote}
+                            disabled={!contactSelectedQuote || attaching}
+                            className="px-2.5 py-1.5 text-xs bg-primary text-white rounded-lg disabled:opacity-50 inline-flex items-center gap-1"
+                          >
+                            {attaching ? (
+                              <span className="w-3 h-3 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                            ) : (
+                              <FileText className="w-3.5 h-3.5" />
+                            )}
+                            Adjuntar
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </>
+              )}
+              {contactModal.channel === 'email' && (
               <form onSubmit={(e) => { e.preventDefault(); handleSendMessage(); }} className="p-6 space-y-4">
                 {contactModal.channel === 'email' && contactTemplates.length > 0 && (
                   <div>
@@ -1067,6 +1252,7 @@ export default function CustomersPage() {
                   </button>
                 </div>
               </form>
+              )}
             </div>
           </div>
         )}

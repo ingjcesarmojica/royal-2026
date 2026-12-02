@@ -73,7 +73,11 @@ export class MessagesService {
     }
 
     const content = String(dto.payload?.content ?? dto.payload?.html ?? '').trim();
-    if (!content) {
+    const attachments = Array.isArray(dto.payload?.attachments) ? dto.payload!.attachments : [];
+    // WhatsApp permite enviar solo adjuntos (imagen/audio/PDF) sin texto
+    const whatsappOnlyMedia =
+      dto.channel === MessageChannel.WHATSAPP && attachments.length > 0 && !content;
+    if (!content && !whatsappOnlyMedia) {
       throw new BadRequestException('El contenido del mensaje no puede estar vacío');
     }
 
@@ -108,7 +112,20 @@ export class MessagesService {
         if (!customer.phone) {
           throw new Error(`El cliente ${customer.fullName} no tiene teléfono registrado`);
         }
-        providerResponse = await this.whatsappService.sendText(customer.phone, rendered);
+        // Adjuntos (imagen/audio/PDF) primero, luego el texto
+        const waAttachments: any[] = Array.isArray(message.payload?.attachments)
+          ? message.payload.attachments
+          : [];
+        const results: any[] = [];
+        for (const att of waAttachments) {
+          const mediaId = await this.whatsappService.uploadMedia(att);
+          const kind = this.whatsappService.mediaKind(att?.contentType);
+          results.push(await this.whatsappService.sendMedia(customer.phone, mediaId, kind));
+        }
+        if (rendered) {
+          results.push(await this.whatsappService.sendText(customer.phone, rendered));
+        }
+        providerResponse = results;
       } else {
         if (!customer.email) {
           throw new Error(`El cliente ${customer.fullName} no tiene email registrado`);
