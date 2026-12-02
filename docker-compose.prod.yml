@@ -53,6 +53,8 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
       # Sesiones de WhatsApp de cada vendedor (QR). Volumen persistente para no re-escanear.
       WHATSAPP_SESSION_DIR: /app/sessions
+      # Límite de seguridad por vendedor (mensajes por minuto)
+      WHATSAPP_MAX_PER_MINUTE: "3"
     volumes:
       - whatsapp_sessions:/app/sessions
     ports:

@@ -41,6 +41,7 @@ export class BaileysService implements OnModuleDestroy {
   private readonly baseDir: string;
   private readonly sockets = new Map<string, any>();
   private readonly info = new Map<string, BaileysSessionInfo>();
+  private readonly sendTimes = new Map<string, number[]>();
 
   constructor(private config: ConfigService) {
     this.baseDir = this.config.get('WHATSAPP_SESSION_DIR') || path.join(process.cwd(), 'sessions');
@@ -80,6 +81,27 @@ export class BaileysService implements OnModuleDestroy {
 
   private toJid(to: string): string {
     return `${this.normalizePhone(to)}@s.whatsapp.net`;
+  }
+
+  /**
+   * Límite de seguridad por vendedor para reducir riesgo de bloqueo.
+   * Por defecto 3 mensajes por minuto (WHATSAPP_MAX_PER_MINUTE).
+   */
+  private assertRateLimit(userId: string): void {
+    const limit = Number(this.config.get('WHATSAPP_MAX_PER_MINUTE', '3')) || 3;
+    const windowMs = 60_000;
+    const now = Date.now();
+    const times = (this.sendTimes.get(userId) || []).filter((t) => now - t < windowMs);
+
+    if (times.length >= limit) {
+      const waitSec = Math.max(1, Math.ceil((windowMs - (now - times[0])) / 1000));
+      throw new Error(
+        `Límite de seguridad de WhatsApp alcanzado (${limit} mensajes por minuto). Espera ${waitSec} segundos y vuelve a intentar.`,
+      );
+    }
+
+    times.push(now);
+    this.sendTimes.set(userId, times);
   }
 
   /** Conecta (o reutiliza) la sesión del vendedor y devuelve el estado con QR si aplica */
@@ -178,6 +200,7 @@ export class BaileysService implements OnModuleDestroy {
         'El WhatsApp del vendedor no está conectado. Abre “Conectar mi WhatsApp” y escanea el QR.',
       );
     }
+    this.assertRateLimit(userId);
     return socket.sock.sendMessage(this.toJid(to), { text });
   }
 
@@ -194,6 +217,7 @@ export class BaileysService implements OnModuleDestroy {
         'El WhatsApp del vendedor no está conectado. Abre “Conectar mi WhatsApp” y escanea el QR.',
       );
     }
+    this.assertRateLimit(userId);
 
     const buffer = Buffer.from(String(media.content || ''), 'base64');
     const mimetype = media.contentType || 'application/octet-stream';
